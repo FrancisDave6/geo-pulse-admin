@@ -1,5 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
-import { Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, Sprout } from 'lucide-react';
+import { Eye, EyeOff, LockKeyhole, Mail, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEventHandler } from 'react';
 import FlashMessages from '@/components/FlashMessages';
@@ -32,9 +32,11 @@ export default function Login() {
             <Head title="Admin sign in" />
 
             <div className="mb-8 flex items-center gap-3 lg:hidden">
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-800">
-                    <Sprout className="h-6 w-6" />
-                </span>
+                <img
+                    src="/geo-pulse.png"
+                    alt="Geo-Pulse logo"
+                    className="h-16 w-16 shrink-0 object-contain"
+                />
                 <span>
                     <strong className="block text-lg tracking-tight text-slate-950">Geo-Pulse</strong>
                     <span className="mt-0.5 block text-xs text-slate-500">Farm operations</span>
@@ -63,18 +65,18 @@ export default function Login() {
                 <form className="mt-6 space-y-5" onSubmit={submit}>
                     <div>
                         <label htmlFor="email" className="mb-2 block text-sm font-semibold text-slate-800">
-                            Email address
+                            Email or admin username
                         </label>
                         <div className="relative">
                             <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                             <input
                                 id="email"
-                                type="email"
+                                type="text"
                                 name="email"
                                 value={form.data.email}
                                 onChange={(event) => form.setData('email', event.target.value)}
                                 className={`${inputClassName} pl-10 ${form.errors.email ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-100' : ''}`}
-                                placeholder="you@example.com"
+                                placeholder="you@example.com or admin"
                                 autoComplete="username"
                                 autoFocus
                                 required

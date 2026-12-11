@@ -41,6 +41,7 @@ class CropPredictionRequest extends FormRequest
             'model_name' => ['nullable', 'string', 'max:100'],
             'model_version' => ['nullable', 'string', 'max:50'],
             'prediction_status' => ['sometimes', 'nullable', 'string', 'max:20'],
+            'crop_status' => ['sometimes', 'required', Rule::in(['growing', 'ready_for_harvest', 'harvested', 'failed'])],
             'reviewed_at' => ['nullable', 'date'],
         ];
     }
@@ -67,6 +68,7 @@ class CropPredictionRequest extends FormRequest
             'model_name',
             'model_version',
             'prediction_status',
+            'crop_status',
             'reviewed_at',
         ]));
     }

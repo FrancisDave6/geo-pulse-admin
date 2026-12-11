@@ -5,7 +5,10 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Concerns\NormalizesIndexFilters;
 use App\Http\Requests\FarmRequest;
 use App\Models\Farm;
+use App\Models\FarmerProfile;
+use App\Support\Gis\GeoJsonBoundary;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -20,36 +23,33 @@ class FarmController extends Controller
      */
     public function index(Request $request): Response
     {
-        $filters = [
-            'search' => $this->queryString($request, 'search'),
-            'status' => $this->statusQuery($request),
-            'farmer_id' => $this->uuidQuery($request, 'farmer_id'),
-        ];
+        $filters = ['search' => $this->queryString($request, 'search')];
 
         $farms = Farm::query()
-            ->with([
-                'sensorDevices:id,farm_id,sensor_code,device_name,status,last_seen_at',
-            ])
-            ->withCount(['sensorDevices', 'alerts'])
+            ->with(['zones' => fn (HasMany $zones): HasMany => $zones
+                ->whereRaw('LOWER(TRIM(name)) <> ?', ['zone c'])
+                ->withCount('sensorDevices')
+                ->orderBy('name')])
+            ->withCount(['zones' => fn (Builder $zones): Builder => $zones
+                ->whereRaw('LOWER(TRIM(name)) <> ?', ['zone c'])])
             ->when($filters['search'] !== null, function (Builder $query) use ($filters): void {
                 $search = '%'.$filters['search'].'%';
 
                 $query->where(function (Builder $query) use ($search): void {
                     $query
                         ->whereLike('farm_name', $search)
-                        ->orWhereLike('barangay', $search)
                         ->orWhereLike('municipality', $search)
                         ->orWhereLike('province', $search)
-                        ->orWhereLike('current_crop', $search);
+                        ->orWhereHas('zones', fn (Builder $zone): Builder => $zone
+                            ->whereRaw('LOWER(TRIM(name)) <> ?', ['zone c'])
+                            ->where(function (Builder $zoneSearch) use ($search): void {
+                                $zoneSearch->whereLike('name', $search)
+                                    ->orWhereLike('current_crop', $search)
+                                    ->orWhereLike('soil_type', $search);
+                            }));
                 });
             })
-            ->when($filters['status'] !== null, function (Builder $query) use ($filters): void {
-                $query->where('status', $filters['status']);
-            })
-            ->when($filters['farmer_id'] !== null, function (Builder $query) use ($filters): void {
-                $query->where('farmer_id', $filters['farmer_id']);
-            })
-            ->latest()
+            ->orderBy('farm_name')
             ->paginate(12)
             ->withQueryString();
 
@@ -60,11 +60,13 @@ class FarmController extends Controller
     }
 
     /**
-     * Show the form for creating a farm.
+     * New field records are shared with the farmer application through zones.
      */
     public function create(): Response
     {
-        return Inertia::render('Farms/Create');
+        return Inertia::render('Farms/Create', [
+            'farmers' => $this->farmerOptions(),
+        ]);
     }
 
     /**
@@ -72,9 +74,10 @@ class FarmController extends Controller
      */
     public function store(FarmRequest $request): RedirectResponse
     {
-        Farm::query()->create($this->payload($request));
+        $farm = Farm::query()->create($this->payload($request));
 
-        return to_route('farms.index')->with('success', 'Farm created successfully.');
+        return to_route('zones.create', ['farm_id' => $farm->id])
+            ->with('success', 'Farm registered. It is selected for your new field zone.');
     }
 
     /**
@@ -89,8 +92,9 @@ class FarmController extends Controller
         ])->loadCount(['sensorDevices', 'alerts', 'cropPredictions', 'fertilizerPredictions']);
 
         return Inertia::render('Farms/Edit', [
-            'farm' => $farm,
+            'farm' => array_merge($farm->toArray(), ['boundary_geojson' => GeoJsonBoundary::normalize($farm->boundary_geojson)]),
             'readOnly' => true,
+            'farmers' => $this->farmerOptions(),
         ]);
     }
 
@@ -100,8 +104,9 @@ class FarmController extends Controller
     public function edit(Farm $farm): Response
     {
         return Inertia::render('Farms/Edit', [
-            'farm' => $farm,
+            'farm' => array_merge($farm->toArray(), ['boundary_geojson' => GeoJsonBoundary::normalize($farm->boundary_geojson)]),
             'readOnly' => false,
+            'farmers' => $this->farmerOptions(),
         ]);
     }
 
@@ -147,10 +152,24 @@ class FarmController extends Controller
     {
         $payload = $request->validated();
 
+        if (array_key_exists('boundary_geojson', $payload) && $payload['boundary_geojson'] !== null) {
+            $payload['boundary_geojson'] = GeoJsonBoundary::normalize($payload['boundary_geojson']);
+        }
+
         if (($payload['status'] ?? null) === null) {
             unset($payload['status']);
         }
 
         return $payload;
+    }
+
+    /** @return list<array{id: string, name: string}> */
+    private function farmerOptions(): array
+    {
+        return FarmerProfile::query()
+            ->orderBy('full_name')
+            ->get(['id', 'full_name'])
+            ->map(fn (FarmerProfile $farmer): array => ['id' => $farmer->id, 'name' => $farmer->full_name])
+            ->all();
     }
 }

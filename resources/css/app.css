@@ -73,3 +73,109 @@ textarea {
 .sidebar-scroll::-webkit-scrollbar-thumb:hover {
     background: #6ee7b7;
 }
+
+.zone-map-pin {
+    background: transparent;
+    border: 0;
+}
+
+.zone-map-pin span {
+    display: block;
+    width: 28px;
+    height: 28px;
+    border: 3px solid #fff;
+    border-radius: 9999px 9999px 9999px 0;
+    background: #047857;
+    box-shadow: 0 4px 10px rgb(15 23 42 / 35%);
+    transform: rotate(-45deg);
+}
+
+.zone-map-pin span::after {
+    display: block;
+    width: 8px;
+    height: 8px;
+    margin: 7px;
+    border-radius: 9999px;
+    background: #d1fae5;
+    content: '';
+}
+
+.zone-sensor-indicator,
+.zone-crop-indicator {
+    position: absolute;
+    left: 34px;
+    top: 0;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 8px;
+    border: 2px solid white;
+    border-radius: 9999px;
+    color: white;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    box-shadow: 0 3px 8px rgb(15 23 42 / 25%);
+}
+
+.zone-sensor-indicator svg,
+.zone-crop-indicator svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    object-fit: contain;
+}
+
+.zone-sensor-online { background: #047857; }
+.zone-sensor-warning { background: #b45309; }
+.zone-sensor-critical { background: #be123c; }
+
+.zone-crop-indicator { top: 34px; }
+.zone-crop-growing { background: #15803d; }
+.zone-crop-ready_for_harvest { background: #a16207; }
+.zone-crop-harvested { background: #0369a1; }
+.zone-crop-failed { background: #be123c; }
+
+.leaflet-container {
+    font-family: inherit;
+}
+
+/* SVG focus outlines use rectangular bounds rather than the field outline. */
+.leaflet-interactive:focus {
+    outline: none;
+}
+
+.leaflet-interactive:focus-visible {
+    stroke-width: 4;
+}
+
+.leaflet-control-zoom {
+    overflow: hidden;
+    border: 1px solid rgb(226 232 240) !important;
+    border-radius: 12px !important;
+    box-shadow: 0 5px 18px rgb(15 23 42 / 16%) !important;
+}
+
+.leaflet-control-zoom a {
+    width: 34px !important;
+    height: 34px !important;
+    border: 0 !important;
+    background: rgb(255 255 255) !important;
+    color: rgb(15 23 42) !important;
+    font-size: 20px !important;
+    line-height: 32px !important;
+}
+
+.leaflet-control-zoom a:hover {
+    background: rgb(240 253 244) !important;
+    color: rgb(4 120 87) !important;
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+    box-shadow: 0 12px 30px rgb(15 23 42 / 18%) !important;
+}
+
+.leaflet-popup-content-wrapper {
+    border-radius: 14px !important;
+}

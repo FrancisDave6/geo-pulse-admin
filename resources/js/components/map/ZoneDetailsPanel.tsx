@@ -1,14 +1,14 @@
+import { router } from '@inertiajs/react';
 import {
     Activity,
     AlertTriangle,
     Clock3,
     Cpu,
-    Droplets,
-    FlaskConical,
     MapPin,
     Radio,
     X,
 } from 'lucide-react';
+import { useState } from 'react';
 import type { MapSensor, MapZone, ZoneStatus } from '@/types/gis';
 
 const statusClasses: Record<ZoneStatus, string> = {
@@ -16,6 +16,7 @@ const statusClasses: Record<ZoneStatus, string> = {
     Warning: 'bg-amber-50 text-amber-900 ring-amber-200',
     Critical: 'bg-rose-50 text-rose-800 ring-rose-200',
     Inactive: 'bg-slate-100 text-slate-700 ring-slate-200',
+    Unavailable: 'bg-slate-100 text-slate-700 ring-slate-200',
 };
 
 interface ZoneDetailsPanelProps {
@@ -85,6 +86,15 @@ function sensorTone(sensor: MapSensor): string {
 function SensorReadingSummary({ sensor }: { sensor: MapSensor }) {
     const title = sensor.deviceName?.trim() || sensor.sensorCode;
     const hasLocation = sensor.latitude !== null && sensor.longitude !== null;
+    const reading = sensor.latestReading;
+    const parameters = [
+        ['Soil moisture', reading?.soilMoisture, '%'],
+        ['Soil temperature', reading?.soilTemperature, '°C'],
+        ['Soil pH', reading?.ph, ''],
+        ['Nitrogen', reading?.nitrogen, ' mg/kg'],
+        ['Phosphorus', reading?.phosphorus, ' mg/kg'],
+        ['Potassium', reading?.potassium, ' mg/kg'],
+    ] as const;
 
     return (
         <li className="py-4 first:pt-0 last:pb-0">
@@ -105,36 +115,18 @@ function SensorReadingSummary({ sensor }: { sensor: MapSensor }) {
             </div>
 
             <dl className="mt-3 grid grid-cols-2 gap-2">
-                <div className="rounded-xl bg-slate-50 px-2.5 py-2">
-                    <dt className="flex items-center gap-1 text-[10px] font-bold tracking-[0.1em] text-slate-500 uppercase">
-                        <Droplets
-                            className="h-3 w-3 text-emerald-700"
-                            aria-hidden="true"
-                        />
-                        Moisture
-                    </dt>
-                    <dd className="mt-1 text-sm font-semibold text-slate-800">
-                        {sensor.latestReading?.soilMoisture === null ||
-                        sensor.latestReading === null
-                            ? 'Not recorded'
-                            : `${formatNumber(sensor.latestReading.soilMoisture)}%`}
-                    </dd>
-                </div>
-                <div className="rounded-xl bg-slate-50 px-2.5 py-2">
-                    <dt className="flex items-center gap-1 text-[10px] font-bold tracking-[0.1em] text-slate-500 uppercase">
-                        <FlaskConical
-                            className="h-3 w-3 text-emerald-700"
-                            aria-hidden="true"
-                        />
-                        Soil pH
-                    </dt>
-                    <dd className="mt-1 text-sm font-semibold text-slate-800">
-                        {sensor.latestReading?.ph === null ||
-                        sensor.latestReading === null
-                            ? 'Not recorded'
-                            : formatNumber(sensor.latestReading.ph, 2)}
-                    </dd>
-                </div>
+                {parameters.map(([label, value, unit]) => (
+                    <div key={label} className="rounded-xl bg-slate-50 px-2.5 py-2">
+                        <dt className="text-[10px] font-bold tracking-[0.1em] text-slate-500 uppercase">
+                            {label}
+                        </dt>
+                        <dd className="mt-1 text-sm font-semibold text-slate-800">
+                            {value === null || value === undefined
+                                ? 'Not recorded'
+                                : `${formatNumber(value, label === 'Soil pH' ? 2 : 1)}${unit}`}
+                        </dd>
+                    </div>
+                ))}
             </dl>
 
             <div className="mt-3 space-y-1.5 text-xs text-slate-600">
@@ -181,6 +173,8 @@ export default function ZoneDetailsPanel({
     zone,
     onClose,
 }: ZoneDetailsPanelProps) {
+    const [updatingCropStatus, setUpdatingCropStatus] = useState(false);
+
     if (zone === null) {
         return (
             <aside className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -195,8 +189,8 @@ export default function ZoneDetailsPanel({
                     deployed sensors, and latest available readings.
                 </p>
                 <p className="mt-4 rounded-xl bg-slate-50 px-3 py-2.5 text-xs leading-5 text-slate-600">
-                    Sensor markers appear on the map only for the selected
-                    field.
+                    Online sensor markers and zone labels update automatically
+                    as new telemetry is received.
                 </p>
             </aside>
         );
@@ -237,19 +231,47 @@ export default function ZoneDetailsPanel({
             </div>
 
             <div className="space-y-5 p-5">
+                <section aria-label="Overall soil condition" className="rounded-3xl border border-emerald-100 bg-[#f4faf5] p-4 shadow-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h3 className="text-base font-bold text-[#174b2d]">Overall soil condition</h3>
+                        <span className={`rounded-full px-2.5 py-1 text-xs font-bold ring-1 ${statusClasses[zone.status]}`}>
+                            {zone.condition?.index == null ? 'No data' : zone.status}
+                        </span>
+                    </div>
+                    <p className="mt-1 text-xs text-slate-500">A summary of your field's current condition</p>
+                    <div className="mt-5 flex items-center gap-4">
+                        <div className="relative h-28 w-28 shrink-0" role="img" aria-label={zone.condition?.index != null ? `Overall soil condition: ${zone.condition.index} out of 100` : 'Overall soil condition: no data'}>
+                            <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-hidden="true">
+                                <circle cx="50" cy="50" r="43" fill="none" stroke="#dcfce7" strokeWidth="7" />
+                                <circle cx="50" cy="50" r="43" fill="none"
+                                    stroke={zone.condition?.index == null ? '#94a3b8' : zone.status === 'Critical' ? '#e11d48' : zone.status === 'Warning' ? '#d97706' : '#16a34a'}
+                                    strokeWidth="7" strokeLinecap="round" pathLength="100"
+                                    strokeDasharray={`${zone.condition?.index ?? 0} 100`} />
+                            </svg>
+                            <div className="absolute inset-0 flex flex-col items-center justify-center">
+                                <span className="text-3xl font-bold tracking-tight text-[#173d27]">{zone.condition?.index ?? '--'}</span>
+                                <span className="mt-0.5 text-[10px] font-medium text-slate-500">{zone.condition?.index == null ? 'No readings' : 'out of 100'}</span>
+                            </div>
+                        </div>
+                        <dl className="min-w-0 flex-1 divide-y divide-emerald-100 text-xs">
+                            <div className="py-2">
+                                <dt className="text-slate-500">Soil type</dt>
+                                <dd className="mt-1 font-semibold text-[#256341]">{zone.soilType ?? 'Not recorded'}</dd>
+                            </div>
+                            <div className="py-2">
+                                <dt className="text-slate-500">Current crop</dt>
+                                <dd className="mt-1 font-semibold text-[#256341]">{zone.currentCrop ?? 'Not recorded'}</dd>
+                            </div>
+                            <div className="py-2">
+                                <dt className="text-slate-500">Condition</dt>
+                                <dd className="mt-1 font-semibold text-[#256341]">{zone.condition?.index == null ? 'Awaiting soil readings' : zone.status === 'Healthy' ? 'Good' : zone.status === 'Warning' ? 'Needs attention' : 'Needs urgent attention'}</dd>
+                            </div>
+                        </dl>
+                    </div>
+                </section>
                 {zone.description && (
                     <p className="text-sm leading-6 text-slate-600">
                         {zone.description}
-                    </p>
-                )}
-
-                {zone.farm?.location && (
-                    <p className="flex items-start gap-2 text-sm leading-5 text-slate-600">
-                        <MapPin
-                            className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700"
-                            aria-hidden="true"
-                        />
-                        {zone.farm.location}
                     </p>
                 )}
 
@@ -278,25 +300,38 @@ export default function ZoneDetailsPanel({
                             {zone.sensorCount}
                         </dd>
                     </div>
+                    <div className="rounded-xl bg-emerald-50 px-3 py-2.5">
+                        <dt className="text-[10px] font-bold tracking-[0.1em] text-emerald-700 uppercase">
+                            Online now
+                        </dt>
+                        <dd className="mt-1 text-sm font-bold text-emerald-800">
+                            {zone.onlineSensorCount}
+                        </dd>
+                    </div>
                 </dl>
 
                 <div className="grid grid-cols-2 gap-2 border-y border-slate-100 py-4 text-sm">
-                    <p>
-                        <span className="block text-xs text-slate-500">
-                            Current crop
-                        </span>
-                        <span className="mt-1 block font-semibold text-slate-800">
-                            {zone.currentCrop ?? 'Not recorded'}
-                        </span>
-                    </p>
-                    <p>
-                        <span className="block text-xs text-slate-500">
-                            Soil type
-                        </span>
-                        <span className="mt-1 block font-semibold text-slate-800">
-                            {zone.soilType ?? 'Not recorded'}
-                        </span>
-                    </p>
+                    <label className="col-span-2">
+                        <span className="block text-xs text-slate-500">Crop lifecycle status</span>
+                        <select
+                            value={zone.cropStatus}
+                            disabled={updatingCropStatus || !zone.currentCrop}
+                            onChange={(event) => {
+                                setUpdatingCropStatus(true);
+                                router.patch(`/zones/${zone.id}/crop-status`, { crop_status: event.target.value }, {
+                                    preserveScroll: true,
+                                    onFinish: () => setUpdatingCropStatus(false),
+                                });
+                            }}
+                            className="mt-1 block w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm font-semibold text-slate-800 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-100"
+                        >
+                            <option value="growing">Growing</option>
+                            <option value="ready_for_harvest">Ready for Harvest</option>
+                            <option value="harvested">Harvested</option>
+                            <option value="failed">Failed</option>
+                        </select>
+                        {!zone.currentCrop && <span className="mt-1 block text-xs text-amber-700">Set a current crop before recording its lifecycle.</span>}
+                    </label>
                     <p className="col-span-2 flex items-center gap-1.5 text-xs text-slate-500">
                         <Activity
                             className="h-3.5 w-3.5 text-emerald-700"

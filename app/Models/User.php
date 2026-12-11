@@ -14,6 +14,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $email
  * @property string|null $password
  * @property Carbon|null $created_at
+ * @property string|null $role
  */
 class User extends Authenticatable
 {
@@ -39,6 +40,7 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'role',
     ];
 
     /**

@@ -10,6 +10,7 @@ const statusStyles: Record<
     Warning: { color: '#b45309', fillColor: '#f59e0b' },
     Critical: { color: '#be123c', fillColor: '#f43f5e' },
     Inactive: { color: '#64748b', fillColor: '#94a3b8' },
+    Unavailable: { color: '#64748b', fillColor: '#94a3b8' },
 };
 
 interface ZoneLayerProps {
@@ -36,6 +37,7 @@ export default function ZoneLayer({
 
     return (
         <GeoJSON
+            key={JSON.stringify(zone.geometry)}
             data={zone.geometry}
             style={() => pathOptions}
             eventHandlers={{
@@ -49,7 +51,11 @@ export default function ZoneLayer({
                         {zone.farm?.name ?? 'Unassigned farm'}
                     </p>
                     <p className="mt-2 text-xs font-semibold text-emerald-800">
-                        {zone.status}
+                        {zone.status} | {zone.condition?.index != null ? `${zone.condition.index}/100` : 'Index unavailable'}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-600">
+                        {zone.onlineSensorCount} online sensor
+                        {zone.onlineSensorCount === 1 ? '' : 's'}
                     </p>
                 </div>
             </Tooltip>

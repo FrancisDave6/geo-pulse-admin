@@ -3,7 +3,6 @@ import {
     ClipboardCheck,
     Droplets,
     Eye,
-    Pencil,
     Plus,
     RotateCcw,
     Search,
@@ -35,8 +34,16 @@ interface SensorReadingIndexPageProps {
         status: string | null;
         sensor_id: number | null;
         farm_id: number | null;
+        zone_id: number | null;
+        from: string | null;
+        to: string | null;
     };
     sensors: SensorOption[];
+    zone: {
+        id: number;
+        name: string;
+        farm: { farm_name: string } | null;
+    } | null;
 }
 
 const statusClasses: Record<string, string> = {
@@ -62,7 +69,10 @@ export default function SensorReadingIndexPage({
     readings,
     filters,
     sensors,
+    zone,
 }: SensorReadingIndexPageProps) {
+    const [from, setFrom] = useState(filters.from ?? '');
+    const [to, setTo] = useState(filters.to ?? '');
     const [search, setSearch] = useState(filters.search ?? '');
     const [status, setStatus] = useState(filters.status ?? '');
     const [sensorId, setSensorId] = useState(
@@ -84,9 +94,7 @@ export default function SensorReadingIndexPage({
         );
     }, [sensors]);
 
-    const submitFilters: FormEventHandler<HTMLFormElement> = (event) => {
-        event.preventDefault();
-
+    const applyFilters = (start = from, end = to) => {
         router.get(
             sensorReadingRoutes.index.url(),
             {
@@ -94,6 +102,9 @@ export default function SensorReadingIndexPage({
                 status: status || undefined,
                 sensor_id: sensorId || undefined,
                 farm_id: farmId || undefined,
+                zone_id: filters.zone_id || undefined,
+                from: start || undefined,
+                to: end || undefined,
             },
             {
                 preserveState: true,
@@ -103,14 +114,32 @@ export default function SensorReadingIndexPage({
         );
     };
 
+    const submitFilters: FormEventHandler<HTMLFormElement> = (event) => {
+        event.preventDefault();
+        applyFilters();
+    };
+
+    const selectRecentDays = (days: number) => {
+        const end = new Date();
+        const start = new Date(end);
+        start.setUTCDate(start.getUTCDate() - days + 1);
+        const startDate = start.toISOString().slice(0, 10);
+        const endDate = end.toISOString().slice(0, 10);
+        setFrom(startDate);
+        setTo(endDate);
+        applyFilters(startDate, endDate);
+    };
+
     const clearFilters = () => {
+        setFrom('');
+        setTo('');
         setSearch('');
         setStatus('');
         setSensorId('');
         setFarmId('');
         router.get(
             sensorReadingRoutes.index.url(),
-            {},
+            { zone_id: filters.zone_id || undefined },
             {
                 preserveScroll: true,
                 replace: true,
@@ -135,25 +164,48 @@ export default function SensorReadingIndexPage({
             <div className="mx-auto max-w-[1540px] space-y-6 px-5 py-6 sm:px-7 sm:py-8 lg:px-10 lg:py-9">
                 <PageHeader
                     eyebrow="Field data log"
-                    title="Sensor readings"
-                    description="Review incoming soil measurements, record manual observations, and keep data quality visible before it informs recommendations."
+                    title={
+                        zone
+                            ? `${zone.name} reading history`
+                            : 'Sensor reading history'
+                    }
+                    description="Browse past readings, newest first. Filter by recorded date or device to review soil conditions over time. Dates use UTC. Choose the same start and end date to view one day. Export an individual reading as CSV or PDF using its row actions."
                     action={
-                        <Link
-                            href={sensorReadingRoutes.create.url()}
-                            className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800"
-                        >
-                            <Plus className="h-4 w-4" />
-                            Record reading
-                        </Link>
+                        zone ? (
+                            <Link
+                                href={`/live-monitoring?zone_id=${zone.id}`}
+                                className="rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white"
+                            >
+                                Live readings
+                            </Link>
+                        ) : (
+                            <Link
+                                href={sensorReadingRoutes.create.url()}
+                                className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800"
+                            >
+                                <Plus className="h-4 w-4" />
+                                Record reading
+                            </Link>
+                        )
                     }
                 />
 
                 <FlashMessages />
+                {zone && (
+                    <div className="flex items-center justify-between gap-3 rounded-xl bg-emerald-50 p-4 text-sm">
+                        <span>
+                            {zone.farm?.farm_name} / {zone.name}
+                        </span>
+                    </div>
+                )}
 
                 <section className="overflow-hidden rounded-[26px] border border-slate-200/80 bg-white shadow-sm">
+                    <p className="border-b border-slate-100 px-5 py-3 text-sm text-slate-500">
+                        {readings.total} matching readings
+                    </p>
                     <form
                         onSubmit={submitFilters}
-                        className="grid gap-3 border-b border-slate-100 p-4 sm:grid-cols-2 sm:p-5 xl:grid-cols-[minmax(0,1fr)_10rem_13rem_12rem_auto_auto] xl:items-center"
+                        className="grid gap-3 border-b border-slate-100 p-4 sm:grid-cols-2 sm:p-5 xl:grid-cols-[minmax(0,1fr)_10rem_13rem_12rem] xl:items-end"
                     >
                         <label className="relative min-w-0 sm:col-span-2 xl:col-span-1">
                             <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -207,11 +259,60 @@ export default function SensorReadingIndexPage({
                                 </option>
                             ))}
                         </select>
+                        <fieldset className="grid gap-3 rounded-xl border border-emerald-100 bg-emerald-50/40 p-4 sm:col-span-2 sm:grid-cols-2 xl:col-span-4">
+                            <legend className="px-2 text-sm font-semibold text-emerald-900">
+                                Filter by recorded date
+                            </legend>
+                            <label className="text-xs font-semibold text-slate-600">
+                                Start date (UTC)
+                                <input
+                                    type="date"
+                                    value={from}
+                                    max={to || undefined}
+                                    onChange={(event) =>
+                                        setFrom(event.target.value)
+                                    }
+                                    className="mt-1 block w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                                />
+                            </label>
+                            <label className="text-xs font-semibold text-slate-600">
+                                End date (UTC)
+                                <input
+                                    type="date"
+                                    value={to}
+                                    min={from || undefined}
+                                    onChange={(event) =>
+                                        setTo(event.target.value)
+                                    }
+                                    className="mt-1 block w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                                />
+                            </label>
+                            <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
+                                <button
+                                    type="button"
+                                    onClick={() => selectRecentDays(1)}
+                                    className="rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-50"
+                                >
+                                    Today
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => selectRecentDays(7)}
+                                    className="rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-50"
+                                >
+                                    Last 7 days
+                                </button>
+                                <p className="text-xs text-slate-600">
+                                    Both dates are included. For one day, select
+                                    the same date in both fields.
+                                </p>
+                            </div>
+                        </fieldset>
                         <button
                             type="submit"
                             className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-100"
                         >
-                            Apply
+                            Apply filters
                         </button>
                         <button
                             type="button"
@@ -227,7 +328,7 @@ export default function SensorReadingIndexPage({
                         <EmptyState
                             icon={Droplets}
                             title="No readings found"
-                            description="Adjust the filters or record a field observation to begin building a reliable monitoring history."
+                            description="No stored readings match this view. Try another date range or wait for this zone to report data."
                         />
                     ) : (
                         <div className="overflow-x-auto">
@@ -277,8 +378,10 @@ export default function SensorReadingIndexPage({
                                                         'Manual observation'}
                                                 </p>
                                                 <p className="mt-1 max-w-52 truncate text-xs text-slate-500">
-                                                    {reading.sensor_device?.farm
+                                                    {reading.zone?.farm
                                                         ?.farm_name ??
+                                                        reading.sensor_device
+                                                            ?.farm?.farm_name ??
                                                         'No linked farm'}
                                                 </p>
                                             </td>
@@ -294,6 +397,13 @@ export default function SensorReadingIndexPage({
                                                     {measurement(
                                                         reading.soil_temperature,
                                                         '°C',
+                                                    )}
+                                                </p>
+                                                <p className="mt-1 text-xs text-slate-500">
+                                                    Air temperature{' '}
+                                                    {measurement(
+                                                        reading.air_temperature,
+                                                        ' C',
                                                     )}
                                                 </p>
                                             </td>
@@ -355,6 +465,20 @@ export default function SensorReadingIndexPage({
                                             </td>
                                             <td className="px-5 py-4 align-top sm:px-6">
                                                 <div className="flex items-center justify-end gap-1.5">
+                                                    <a
+                                                        href={`/sensor-readings/${reading.id}/export?format=csv`}
+                                                        aria-label={`Export reading ${reading.id} as CSV`}
+                                                        className="rounded-lg border border-emerald-200 px-2 py-1.5 text-xs font-semibold text-emerald-800"
+                                                    >
+                                                        CSV
+                                                    </a>
+                                                    <a
+                                                        href={`/sensor-readings/${reading.id}/export?format=pdf`}
+                                                        aria-label={`Export reading ${reading.id} as PDF`}
+                                                        className="rounded-lg bg-emerald-700 px-2 py-1.5 text-xs font-semibold text-white"
+                                                    >
+                                                        PDF
+                                                    </a>
                                                     <Link
                                                         href={sensorReadingRoutes.show.url(
                                                             reading,
@@ -363,15 +487,6 @@ export default function SensorReadingIndexPage({
                                                         className="rounded-lg p-2 text-slate-500 transition hover:bg-emerald-50 hover:text-emerald-800"
                                                     >
                                                         <Eye className="h-4 w-4" />
-                                                    </Link>
-                                                    <Link
-                                                        href={sensorReadingRoutes.edit.url(
-                                                            reading,
-                                                        )}
-                                                        aria-label={`Edit reading ${reading.id}`}
-                                                        className="rounded-lg p-2 text-slate-500 transition hover:bg-emerald-50 hover:text-emerald-800"
-                                                    >
-                                                        <Pencil className="h-4 w-4" />
                                                     </Link>
                                                     <button
                                                         type="button"

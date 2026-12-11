@@ -1,5 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import { MapPinned, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { Activity, ChevronDown, ChevronRight, MapPinned, Pencil, Plus, Search } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEventHandler } from 'react';
 import EmptyState from '@/components/EmptyState';
@@ -8,40 +8,54 @@ import PageHeader from '@/components/PageHeader';
 import Pagination from '@/components/Pagination';
 import AdminLayout from '@/layouts/AdminLayout';
 import { formatNumber } from '@/lib/formatters';
-import type { Farm, Paginated } from '@/types';
+import type { Paginated } from '@/types';
 
-interface FarmIndexPageProps {
-    farms: Paginated<Farm>;
-    filters: {
-        search: string | null;
-        status: string | null;
-        farmer_id: string | null;
-    };
+interface ZoneListItem {
+    id: number;
+    name: string;
+    current_crop: string | null;
+    soil_type: string | null;
+    area: number | null;
+    area_unit: string | null;
+    sensor_devices_count: number;
 }
 
-const statusStyle: Record<string, string> = {
-    active: 'bg-emerald-50 text-emerald-700 ring-emerald-100',
-    inactive: 'bg-slate-100 text-slate-600 ring-slate-200',
-    archived: 'bg-amber-50 text-amber-700 ring-amber-100',
-};
+interface FarmListItem {
+    id: number;
+    farm_name: string;
+    municipality: string | null;
+    province: string | null;
+    zones_count: number;
+    zones: ZoneListItem[];
+}
+
+interface FarmIndexPageProps {
+    farms: Paginated<FarmListItem>;
+    filters: { search: string | null };
+}
 
 export default function FarmIndexPage({ farms, filters }: FarmIndexPageProps) {
     const [search, setSearch] = useState(filters.search ?? '');
-    const [status, setStatus] = useState(filters.status ?? '');
+    const [expandedFarms, setExpandedFarms] = useState<Set<number>>(
+        () => new Set(farms.data[0] ? [farms.data[0].id] : []),
+    );
 
-    const submitSearch: FormEventHandler<HTMLFormElement> = (event) => {
-        event.preventDefault();
-        router.get('/farms', { search: search || undefined, status: status || undefined }, {
-            preserveState: true,
-            preserveScroll: true,
-            replace: true,
+    const toggleFarm = (farmId: number) => {
+        setExpandedFarms((current) => {
+            const next = new Set(current);
+            if (next.has(farmId)) next.delete(farmId);
+            else next.add(farmId);
+            return next;
         });
     };
 
-    const removeFarm = (farm: Farm) => {
-        if (window.confirm(`Remove ${farm.farm_name}? Linked operational records will prevent deletion.`)) {
-            router.delete(`/farms/${farm.id}`, { preserveScroll: true });
-        }
+    const submitSearch: FormEventHandler<HTMLFormElement> = (event) => {
+        event.preventDefault();
+        router.get(
+            '/farms',
+            { search: search || undefined },
+            { preserveState: true, preserveScroll: true, replace: true },
+        );
     };
 
     return (
@@ -50,60 +64,138 @@ export default function FarmIndexPage({ farms, filters }: FarmIndexPageProps) {
                 <PageHeader
                     eyebrow="Farm portfolio"
                     title="Farm management"
-                    description="Register fields, keep location details accurate, and review their connected monitoring coverage."
+                    description="Browse farms first, then manage the field zones registered under each one."
                     action={(
-                        <Link href="/farms/create" className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800">
-                            <Plus className="h-4 w-4" />
-                            Register farm
-                        </Link>
+                        <div className="flex flex-wrap gap-2">
+                            <Link href="/farms/create" className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-2.5 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-50">
+                                <Plus className="h-4 w-4" />Register farm
+                            </Link>
+                            <Link href="/zones/create" className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800">
+                                <Plus className="h-4 w-4" />Register zone
+                            </Link>
+                        </div>
                     )}
                 />
 
                 <FlashMessages />
 
                 <section className="overflow-hidden rounded-[26px] border border-slate-200/80 bg-white shadow-sm">
-                    <form onSubmit={submitSearch} className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:p-5">
+                    <form onSubmit={submitSearch} className="flex gap-3 border-b border-slate-100 p-4 sm:p-5">
                         <label className="relative min-w-0 flex-1">
-                            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                            <input value={search} onChange={(event) => setSearch(event.target.value)} className="w-full rounded-xl border border-slate-200 py-2.5 pl-10 pr-3.5 text-sm outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100" placeholder="Search farms, locations, or crops" />
+                            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                            <input
+                                value={search}
+                                onChange={(event) => setSearch(event.target.value)}
+                                className="w-full rounded-xl border border-slate-200 py-2.5 pr-3.5 pl-10 text-sm transition outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100"
+                                placeholder="Search farms, zones, locations, or crops"
+                            />
                         </label>
-                        <select value={status} onChange={(event) => setStatus(event.target.value)} className="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-medium text-slate-700 outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100">
-                            <option value="">All statuses</option>
-                            <option value="active">Active</option>
-                            <option value="inactive">Inactive</option>
-                            <option value="archived">Archived</option>
-                        </select>
                         <button type="submit" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-100">Apply</button>
                     </form>
 
                     {farms.data.length === 0 ? (
-                        <EmptyState icon={MapPinned} title="No farms found" description="Adjust the search or register the first field in your portfolio." />
+                        <EmptyState icon={MapPinned} title="No farms found" description="Register a farm or adjust your search to see its zones." />
                     ) : (
-                        <div className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5 xl:grid-cols-3">
-                            {farms.data.map((farm) => (
-                                <article key={farm.id} className="flex min-w-0 flex-col rounded-2xl border border-slate-200/80 p-4 transition hover:border-emerald-200 hover:shadow-sm">
-                                    <div className="flex items-start justify-between gap-3">
-                                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><MapPinned className="h-5 w-5" /></span>
-                                        <span className={`rounded-full px-2.5 py-1 text-xs font-bold ring-1 ring-inset ${statusStyle[farm.status ?? ''] ?? statusStyle.inactive}`}>{farm.status ?? 'Unknown'}</span>
-                                    </div>
-                                    <h2 className="mt-4 truncate text-base font-bold text-slate-900">{farm.farm_name}</h2>
-                                    <p className="mt-1 truncate text-sm text-slate-500">{[farm.municipality, farm.province].filter(Boolean).join(', ') || 'Location not completed'}</p>
-                                    <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-100 pt-4 text-sm">
-                                        <div><dt className="text-slate-500">Current crop</dt><dd className="mt-1 font-semibold text-slate-800">{farm.current_crop ?? '—'}</dd></div>
-                                        <div><dt className="text-slate-500">Coverage</dt><dd className="mt-1 font-semibold text-slate-800">{farm.sensor_devices_count ?? 0} sensors</dd></div>
-                                        <div><dt className="text-slate-500">Field size</dt><dd className="mt-1 font-semibold text-slate-800">{farm.farm_size === null ? '—' : `${formatNumber(farm.farm_size, 2)} ${farm.farm_size_unit ?? 'ha'}`}</dd></div>
-                                        <div><dt className="text-slate-500">Alerts</dt><dd className="mt-1 font-semibold text-slate-800">{farm.alerts_count ?? 0}</dd></div>
-                                    </dl>
-                                    <div className="mt-5 flex items-center gap-2">
-                                        <Link href={`/farms/${farm.id}`} className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-center text-sm font-semibold text-slate-700 transition hover:bg-slate-50">View</Link>
-                                        <Link href={`/farms/${farm.id}/edit`} aria-label={`Edit ${farm.farm_name}`} className="rounded-xl border border-slate-200 p-2 text-slate-600 transition hover:bg-emerald-50 hover:text-emerald-800"><Pencil className="h-4 w-4" /></Link>
-                                        <button type="button" onClick={() => removeFarm(farm)} aria-label={`Remove ${farm.farm_name}`} className="rounded-xl border border-slate-200 p-2 text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"><Trash2 className="h-4 w-4" /></button>
-                                    </div>
-                                </article>
-                            ))}
+                        <div className="space-y-3 p-4 sm:p-5">
+                            {farms.data.map((farm) => {
+                                const expanded = expandedFarms.has(farm.id);
+                                const zonesId = `farm-zones-${farm.id}`;
+
+                                return (
+                                    <section key={farm.id} aria-label={`${farm.farm_name} farm`} className={`overflow-hidden rounded-2xl border bg-white transition ${expanded ? 'border-emerald-200 shadow-sm' : 'border-slate-200'}`}>
+                                        <header className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5">
+                                            <button type="button" aria-expanded={expanded} aria-controls={zonesId} onClick={() => toggleFarm(farm.id)} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
+                                                <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${expanded ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}`}>
+                                                    <MapPinned className="h-5 w-5" />
+                                                </span>
+                                                <span className="min-w-0 flex-1">
+                                                    <span className="block truncate text-base font-bold text-slate-950 sm:text-lg">{farm.farm_name}</span>
+                                                    <span className="mt-0.5 block text-sm text-slate-600">
+                                                        {[farm.municipality, farm.province].filter(Boolean).join(', ') || 'Farm location not recorded'}
+                                                    </span>
+                                                </span>
+                                                <span className="hidden rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700 sm:inline-flex">
+                                                    {farm.zones_count} {farm.zones_count === 1 ? 'zone' : 'zones'}
+                                                </span>
+                                                {expanded ? <ChevronDown className="h-5 w-5 shrink-0 text-slate-500" /> : <ChevronRight className="h-5 w-5 shrink-0 text-slate-500" />}
+                                            </button>
+                                            <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-end">
+                                                <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700 sm:hidden">{farm.zones_count} {farm.zones_count === 1 ? 'zone' : 'zones'}</span>
+                                                <Link href={`/farms/${farm.id}/edit`} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-800">
+                                                    <Pencil className="h-3.5 w-3.5" />Edit farm
+                                                </Link>
+                                                <Link href={`/zones/create?farm_id=${farm.id}`} className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-800">
+                                                    <Plus className="h-3.5 w-3.5" />Add zone
+                                                </Link>
+                                            </div>
+                                        </header>
+
+                                        {expanded && (
+                                            <div id={zonesId} className="border-t border-slate-100 bg-slate-50/60">
+                                                <div className="flex items-center justify-between px-4 pt-4 sm:px-5">
+                                                    <div>
+                                                        <p className="text-xs font-bold tracking-[0.14em] text-slate-500 uppercase">Zones in this farm</p>
+                                                        <p className="mt-1 text-xs text-slate-500">Crop, land details, and connected sensors</p>
+                                                    </div>
+                                                    <span className="text-xs font-medium text-slate-500">{farm.zones.length} listed</span>
+                                                </div>
+                                                {farm.zones.length === 0 ? (
+                                                    <p className="px-5 py-6 text-sm text-slate-500">No zones have been registered for this farm yet.</p>
+                                                ) : (
+                                                    <div className="space-y-3 p-4 sm:p-5">
+                                                        {farm.zones.map((zone) => (
+                                                            <article key={zone.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:border-emerald-200 hover:shadow-md">
+                                                                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3.5 sm:px-5">
+                                                                    <div className="flex min-w-0 items-center gap-3">
+                                                                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-800"><MapPinned className="h-4 w-4" /></span>
+                                                                        <div className="min-w-0">
+                                                                            <h3 className="break-words text-sm font-bold text-slate-900 sm:text-base">{zone.name}</h3>
+                                                                            <p className="mt-0.5 text-xs text-slate-500">Zone ID {zone.id}</p>
+                                                                        </div>
+                                                                    </div>
+                                                                    <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700">
+                                                                        <Activity className="h-3.5 w-3.5 text-emerald-700" />
+                                                                        {zone.sensor_devices_count} {zone.sensor_devices_count === 1 ? 'sensor' : 'sensors'}
+                                                                    </span>
+                                                                </div>
+                                                                <dl className="grid grid-cols-2 divide-x divide-y divide-slate-100 sm:grid-cols-4 sm:divide-y-0">
+                                                                    <div className="min-w-0 px-4 py-3.5 sm:px-5">
+                                                                        <dt className="text-[11px] font-bold tracking-wide text-slate-500 uppercase">Current crop</dt>
+                                                                        <dd className="mt-1.5 break-words text-sm font-semibold text-slate-900">{zone.current_crop ?? 'Not set'}</dd>
+                                                                    </div>
+                                                                    <div className="min-w-0 px-4 py-3.5 sm:px-5">
+                                                                        <dt className="text-[11px] font-bold tracking-wide text-slate-500 uppercase">Soil type</dt>
+                                                                        <dd className="mt-1.5 break-words text-sm font-semibold text-slate-900">{zone.soil_type ?? 'Not set'}</dd>
+                                                                    </div>
+                                                                    <div className="min-w-0 px-4 py-3.5 sm:px-5">
+                                                                        <dt className="text-[11px] font-bold tracking-wide text-slate-500 uppercase">Area</dt>
+                                                                        <dd className="mt-1.5 break-words text-sm font-semibold text-slate-900">{zone.area === null ? 'Not set' : `${formatNumber(zone.area, 2)} ${zone.area_unit ?? ''}`}</dd>
+                                                                    </div>
+                                                                    <div className="min-w-0 px-4 py-3.5 sm:px-5">
+                                                                        <dt className="text-[11px] font-bold tracking-wide text-slate-500 uppercase">Sensors</dt>
+                                                                        <dd className="mt-1.5 text-sm font-semibold text-slate-900">{zone.sensor_devices_count} connected</dd>
+                                                                    </div>
+                                                                </dl>
+                                                                <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 bg-slate-50/70 px-4 py-3 sm:px-5">
+                                                                    <Link href={`/gis-map-view?zone_id=${zone.id}`} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"><MapPinned className="h-3.5 w-3.5" />View map</Link>
+                                                                    <Link href={`/sensor-readings?zone_id=${zone.id}`} className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-50"><Activity className="h-3.5 w-3.5" />Readings</Link>
+                                                                    <Link href={`/zones/${zone.id}/edit`} className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-800 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-900"><Pencil className="h-3.5 w-3.5" />Edit zone</Link>
+                                                                </div>
+                                                            </article>
+                                                        ))}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )}
+                                    </section>
+                                );
+                            })}
                         </div>
                     )}
-                    <Pagination paginator={farms} />
+
+                    <div className="border-t border-slate-100 p-4 sm:p-5">
+                        <Pagination paginator={farms} />
+                    </div>
                 </section>
             </div>
         </AdminLayout>

@@ -3,6 +3,7 @@ export type User = {
     name: string | null;
     email: string | null;
     created_at: string | null;
+    role?: string | null;
     [key: string]: unknown;
 };
 

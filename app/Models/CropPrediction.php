@@ -44,6 +44,7 @@ class CropPrediction extends Model
         'model_name',
         'model_version',
         'prediction_status',
+        'crop_status',
         'reviewed_at',
     ];
 

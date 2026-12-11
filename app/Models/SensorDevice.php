@@ -14,7 +14,17 @@ use Illuminate\Support\Carbon;
  * @property int $farm_id
  * @property int|null $zone_id
  * @property string $sensor_code
+ * @property string|null $device_identifier
  * @property string|null $device_name
+ * @property string|null $manufacturer
+ * @property string|null $hardware_version
+ * @property string|null $power_source
+ * @property string|null $device_description
+ * @property string|null $location_description
+ * @property string|null $installation_notes
+ * @property string|null $installer
+ * @property string|null $purchase_date
+ * @property string|null $warranty_expires_at
  * @property string|null $device_model
  * @property string|null $serial_number
  * @property float|null $latitude
@@ -52,7 +62,9 @@ class SensorDevice extends Model
         'farm_id',
         'zone_id',
         'sensor_code',
+        'device_identifier',
         'device_name',
+        'manufacturer',
         'device_model',
         'serial_number',
         'latitude',
@@ -61,6 +73,14 @@ class SensorDevice extends Model
         'signal_strength',
         'firmware_version',
         'connection_type',
+        'hardware_version',
+        'power_source',
+        'device_description',
+        'location_description',
+        'installation_notes',
+        'installer',
+        'purchase_date',
+        'warranty_expires_at',
         'status',
         'installation_status',
         'is_active',
@@ -85,6 +105,8 @@ class SensorDevice extends Model
             'is_active' => 'boolean',
             'installed_at' => 'datetime',
             'last_seen_at' => 'datetime',
+            'purchase_date' => 'date',
+            'warranty_expires_at' => 'date',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];
@@ -128,6 +150,12 @@ class SensorDevice extends Model
     public function latestReading(): HasOne
     {
         return $this->hasOne(SensorReading::class, 'sensor_id')->latestOfMany('recorded_at');
+    }
+
+    /** @return HasOne<SensorReading, $this> */
+    public function latestReceivedReading(): HasOne
+    {
+        return $this->hasOne(SensorReading::class, 'sensor_id')->latestOfMany();
     }
 
     /**
@@ -182,5 +210,45 @@ class SensorDevice extends Model
     public function thresholdSettings(): HasMany
     {
         return $this->hasMany(ThresholdSetting::class, 'sensor_id');
+    }
+
+    public function deploymentHistory(): HasMany
+    {
+        return $this->hasMany(SensorDeployment::class, 'sensor_id')->orderByDesc('assigned_at');
+    }
+
+    public function statusHistory(): HasMany
+    {
+        return $this->hasMany(SensorStatusLog::class, 'sensor_id')->orderByDesc('recorded_at');
+    }
+
+    public function hardwareComponents(): HasMany
+    {
+        return $this->hasMany(SensorHardwareComponent::class, 'sensor_id')->orderByDesc('installed_at');
+    }
+
+    public function calibrations(): HasMany
+    {
+        return $this->hasMany(SensorCalibration::class, 'sensor_id')->orderByDesc('calibrated_at');
+    }
+
+    public function accuracyVerifications(): HasMany
+    {
+        return $this->hasMany(SensorAccuracyVerification::class, 'sensor_id')->orderByDesc('verified_at');
+    }
+
+    public function latestAccuracyVerification(): HasOne
+    {
+        return $this->hasOne(SensorAccuracyVerification::class, 'sensor_id')->latestOfMany('verified_at');
+    }
+
+    public function latestCalibration(): HasOne
+    {
+        return $this->hasOne(SensorCalibration::class, 'sensor_id')->latestOfMany('calibrated_at');
+    }
+
+    public function maintenanceRecords(): HasMany
+    {
+        return $this->hasMany(SensorMaintenanceRecord::class, 'sensor_id')->orderByDesc('maintenance_date');
     }
 }

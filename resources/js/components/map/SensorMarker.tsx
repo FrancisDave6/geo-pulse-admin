@@ -4,6 +4,7 @@ import type { MapSensor } from '@/types/gis';
 
 interface SensorMarkerProps {
     sensor: MapSensor;
+    fallbackPosition?: [number, number] | null;
 }
 
 function markerStyle(sensor: MapSensor): PathOptions {
@@ -32,8 +33,17 @@ function formatReading(value: number | null, unit: string): string {
     return value === null ? 'Not recorded' : `${value}${unit}`;
 }
 
-export default function SensorMarker({ sensor }: SensorMarkerProps) {
-    if (sensor.latitude === null || sensor.longitude === null) {
+export default function SensorMarker({
+    sensor,
+    fallbackPosition = null,
+}: SensorMarkerProps) {
+    const hasDevicePosition =
+        sensor.latitude !== null && sensor.longitude !== null;
+    const position = hasDevicePosition
+        ? ([sensor.latitude, sensor.longitude] as [number, number])
+        : fallbackPosition;
+
+    if (position === null) {
         return null;
     }
 
@@ -42,7 +52,7 @@ export default function SensorMarker({ sensor }: SensorMarkerProps) {
 
     return (
         <CircleMarker
-            center={[sensor.latitude, sensor.longitude]}
+            center={position}
             radius={8}
             pathOptions={{
                 ...colors,
@@ -80,6 +90,11 @@ export default function SensorMarker({ sensor }: SensorMarkerProps) {
                     <p className="mt-3 text-xs font-medium text-slate-600">
                         Status: {sensor.status}
                     </p>
+                    {!hasDevicePosition && (
+                        <p className="mt-1 text-xs text-slate-500">
+                            Shown at the zone center; device coordinates are not recorded.
+                        </p>
+                    )}
                 </div>
             </Popup>
         </CircleMarker>

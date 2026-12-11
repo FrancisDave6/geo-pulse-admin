@@ -48,6 +48,7 @@ interface CropPredictionFormData {
     model_name: string;
     model_version: string;
     prediction_status: string;
+    crop_status: string;
     reviewed_at: string;
 }
 
@@ -70,6 +71,7 @@ const valuesFor = (cropPrediction?: CropPrediction): CropPredictionFormData => (
     model_name: cropPrediction?.model_name ?? '',
     model_version: cropPrediction?.model_version ?? '',
     prediction_status: cropPrediction?.prediction_status ?? 'generated',
+    crop_status: cropPrediction?.crop_status ?? 'growing',
     reviewed_at: dateTimeLocalValue(cropPrediction?.reviewed_at),
 });
 
@@ -119,6 +121,7 @@ export default function CropPredictionForm({
             model_name: nullableValue(data.model_name),
             model_version: nullableValue(data.model_version),
             prediction_status: nullableValue(data.prediction_status),
+            crop_status: data.crop_status,
             reviewed_at: nullableValue(data.reviewed_at),
         }));
 
@@ -155,6 +158,14 @@ export default function CropPredictionForm({
                 </FormField>
                 <FormField label="Prediction status" htmlFor="prediction_status" hint="Leave as generated until an agronomist reviews it." error={form.errors.prediction_status}>
                     <input id="prediction_status" value={form.data.prediction_status} onChange={(event) => form.setData('prediction_status', event.target.value)} className={inputClassName} placeholder="generated" maxLength={20} />
+                </FormField>
+                <FormField label="Crop lifecycle status" htmlFor="crop_status" hint="Harvested counts as successful; failed counts as unsuccessful." error={form.errors.crop_status}>
+                    <select id="crop_status" value={form.data.crop_status} onChange={(event) => form.setData('crop_status', event.target.value)} className={inputClassName}>
+                        <option value="growing">Growing</option>
+                        <option value="ready_for_harvest">Ready for Harvest</option>
+                        <option value="harvested">Harvested</option>
+                        <option value="failed">Failed</option>
+                    </select>
                 </FormField>
                 <FormField label="Farm" htmlFor="farm_id" error={form.errors.farm_id}>
                     <select id="farm_id" value={form.data.farm_id} onChange={(event) => form.setData('farm_id', event.target.value)} className={inputClassName}>

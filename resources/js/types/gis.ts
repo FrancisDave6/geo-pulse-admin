@@ -1,12 +1,17 @@
 import type { MultiPolygon, Polygon } from 'geojson';
 
-export type ZoneStatus = 'Healthy' | 'Warning' | 'Critical' | 'Inactive';
+export type ZoneStatus =
+    'Healthy' | 'Warning' | 'Critical' | 'Inactive' | 'Unavailable';
 
 export type ZoneGeometry = Polygon | MultiPolygon;
 
 export interface MapFarmOption {
     id: number;
     name: string;
+}
+
+export interface MapFarmBoundary extends MapFarmOption {
+    geometry: ZoneGeometry;
 }
 
 export interface ZoneFarm {
@@ -51,8 +56,26 @@ export interface MapZone {
     description: string | null;
     soilType: string | null;
     currentCrop: string | null;
+    cropStatus: 'growing' | 'ready_for_harvest' | 'harvested' | 'failed';
     area: number | null;
     areaUnit: string | null;
+    condition?: {
+        index: number | null;
+        sensorCount: number;
+        healthyMin: number;
+        warningMin: number;
+        factors: Record<
+            string,
+            {
+                label: string;
+                unit: string;
+                min: number;
+                max: number;
+                multiplier: number;
+                score: number | null;
+            }
+        >;
+    };
     status: ZoneStatus;
     geometry: ZoneGeometry;
     center: {
@@ -61,6 +84,7 @@ export interface MapZone {
     } | null;
     sensorCount: number;
     deployedSensorCount: number;
+    onlineSensorCount: number;
     lastUpdatedAt: string | null;
     farm: ZoneFarm | null;
     sensors: MapSensor[];

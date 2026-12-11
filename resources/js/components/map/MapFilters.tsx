@@ -7,6 +7,7 @@ const statusOptions: ZoneStatus[] = [
     'Warning',
     'Critical',
     'Inactive',
+    'Unavailable',
 ];
 
 const statusButtonClasses: Record<ZoneStatus, string> = {
@@ -16,6 +17,8 @@ const statusButtonClasses: Record<ZoneStatus, string> = {
         'data-[active=true]:border-amber-500 data-[active=true]:bg-amber-50 data-[active=true]:text-amber-900',
     Critical:
         'data-[active=true]:border-rose-500 data-[active=true]:bg-rose-50 data-[active=true]:text-rose-900',
+    Unavailable:
+        'data-[active=true]:border-slate-500 data-[active=true]:bg-slate-100 data-[active=true]:text-slate-800',
     Inactive:
         'data-[active=true]:border-slate-500 data-[active=true]:bg-slate-100 data-[active=true]:text-slate-800',
 };
@@ -26,6 +29,9 @@ interface MapFiltersProps {
     selectedStatuses: ZoneStatus[];
     showAllFields: boolean;
     farmOptions: MapFarmOption[];
+    cropOptions: string[];
+    selectedCrop: string;
+    onCropChange: (crop: string) => void;
     onSearchTermChange: (value: string) => void;
     onFarmChange: (farmId: number | null) => void;
     onStatusToggle: (status: ZoneStatus) => void;
@@ -39,6 +45,9 @@ export default function MapFilters({
     selectedStatuses,
     showAllFields,
     farmOptions,
+    cropOptions,
+    selectedCrop,
+    onCropChange,
     onSearchTermChange,
     onFarmChange,
     onStatusToggle,
@@ -80,6 +89,28 @@ export default function MapFilters({
                             className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pr-3 pl-9 text-sm text-slate-900 transition outline-none placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-100"
                         />
                     </div>
+                </div>
+
+                <div className="w-full xl:w-48">
+                    <label
+                        htmlFor="map-crop-filter"
+                        className="text-sm font-semibold text-slate-700"
+                    >
+                        Crop
+                    </label>
+                    <select
+                        id="map-crop-filter"
+                        value={selectedCrop}
+                        onChange={(event) => onCropChange(event.target.value)}
+                        className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-700 transition outline-none focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-100"
+                    >
+                        <option value="">All crops</option>
+                        {cropOptions.map((crop) => (
+                            <option key={crop} value={crop}>
+                                {crop}
+                            </option>
+                        ))}
+                    </select>
                 </div>
 
                 <div className="w-full xl:w-56">

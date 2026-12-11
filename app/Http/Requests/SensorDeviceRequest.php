@@ -28,15 +28,15 @@ class SensorDeviceRequest extends FormRequest
 
         return [
             'farm_id' => ['required', 'integer', Rule::exists('farms', 'id')],
-            'sensor_code' => [
-                'required',
-                'string',
-                'max:100',
-                Rule::unique('sensor_devices', 'sensor_code')->ignore(
+            'zone_id' => ['nullable', 'integer', Rule::exists('zones', 'id')->where('farm_id', $this->input('farm_id'))],
+            'device_identifier' => [
+                'required', 'string', 'max:100',
+                Rule::unique('sensor_devices', 'device_identifier')->ignore(
                     $sensor instanceof SensorDevice ? $sensor->getKey() : $sensor,
                 ),
             ],
-            'device_name' => ['nullable', 'string', 'max:150'],
+            'device_name' => ['required', 'string', 'max:150'],
+            'manufacturer' => ['nullable', 'string', 'max:150'],
             'device_model' => ['nullable', 'string', 'max:100'],
             'serial_number' => [
                 'nullable',
@@ -52,11 +52,15 @@ class SensorDeviceRequest extends FormRequest
             'signal_strength' => ['nullable', 'integer', 'between:-200,200'],
             'firmware_version' => ['nullable', 'string', 'max:50'],
             'connection_type' => ['nullable', 'string', 'max:30'],
-            'status' => ['nullable', 'string', 'max:20'],
-            'installation_status' => ['nullable', 'string', 'max:30'],
-            'is_active' => ['sometimes', 'boolean'],
+            'hardware_version' => ['nullable', 'string', 'max:50'],
+            'power_source' => ['nullable', 'string', 'max:100'],
+            'device_description' => ['nullable', 'string', 'max:5000'],
+            'location_description' => ['nullable', 'string', 'max:255'],
+            'installation_notes' => ['nullable', 'string', 'max:5000'],
+            'installer' => ['nullable', 'string', 'max:150'],
+            'purchase_date' => ['nullable', 'date'],
+            'warranty_expires_at' => ['nullable', 'date', 'after_or_equal:purchase_date'],
             'installed_at' => ['nullable', 'date'],
-            'last_seen_at' => ['nullable', 'date'],
         ];
     }
 
@@ -66,6 +70,8 @@ class SensorDeviceRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge($this->nullableInputs([
+            'zone_id',
+            'manufacturer',
             'device_model',
             'serial_number',
             'latitude',
@@ -74,10 +80,15 @@ class SensorDeviceRequest extends FormRequest
             'signal_strength',
             'firmware_version',
             'connection_type',
-            'status',
-            'installation_status',
+            'hardware_version',
+            'power_source',
+            'device_description',
+            'location_description',
+            'installation_notes',
+            'installer',
+            'purchase_date',
+            'warranty_expires_at',
             'installed_at',
-            'last_seen_at',
         ]));
     }
 

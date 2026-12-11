@@ -1,0 +1,9 @@
+# Farmland location picker
+
+The zone registration form (`/zones/create`) and farm edit form support browser location, explicit address lookup, map clicks, and dragging the location pin. Saving the form stores the selected coordinates in the existing database columns. An address suggestion is only a starting point; confirm the actual field position before saving.
+
+Browser geolocation requires HTTPS or localhost and user permission. Device accuracy is shown in meters. Coordinates can still be entered manually when device location, map tiles, or lookup services are unavailable. Zone registration requires a user-drawn boundary. Choose Draw boundary, click the field corners in order, then Finish boundary. Undo and Clear allow correction. Satellite imagery can help identify field edges. Existing zones can be corrected using Edit field boundary on their farmland cards. Saved outlines determine GIS highlighting; they are user-defined, not surveyed boundaries.
+
+Address lookup uses Photon through the authenticated `/locations/search` endpoint. Requests are cached for 24 hours and limited to 10 searches per minute per user. Change `GEOCODING_URL` to a compatible Photon API endpoint if hosting your own service. The public demo permits reasonable traffic but provides no availability guarantee: https://github.com/komoot/photon#demo-server. Use a dedicated endpoint for higher traffic. Searches occur only when the user clicks Find address or presses Enter in the address search input. Search text is shared with the configured provider. Map tiles and attribution come from OpenStreetMap.
+
+Satellite display requests higher-density tiles on high-DPI screens, opens the location picker at zoom 17, and limits the map to zoom 19. Imagery resolution varies by location; these display settings do not improve the underlying survey accuracy or recover missing image detail.

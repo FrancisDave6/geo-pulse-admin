@@ -28,7 +28,7 @@ export default function NpkDistributionChart({ averages }: NpkDistributionChartP
             borderColor: '#dbe4dc',
             borderWidth: 1,
             textStyle: { color: '#1e293b' },
-            valueFormatter: (value: number) => `${value} mg/kg`,
+            valueFormatter: (value: number) => `${value} ppm (mg/kg)`,
         },
         grid: {
             top: 16,
@@ -67,7 +67,7 @@ export default function NpkDistributionChart({ averages }: NpkDistributionChartP
                     position: 'right',
                     color: '#475569',
                     fontSize: 11,
-                    formatter: '{c} mg/kg',
+                    formatter: '{c} ppm',
                 },
                 itemStyle: { borderRadius: [0, 8, 8, 0] },
             },
@@ -79,7 +79,7 @@ export default function NpkDistributionChart({ averages }: NpkDistributionChartP
             <SectionHeading
                 eyebrow="Nutrient distribution"
                 title="Network NPK profile"
-                description="Average nutrient levels from stored sensor readings."
+                description="Average nutrient levels from stored sensor readings, shown in ppm (mg/kg)."
             />
 
             <ReactECharts

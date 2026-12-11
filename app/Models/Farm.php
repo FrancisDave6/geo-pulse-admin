@@ -56,6 +56,7 @@ class Farm extends Model
         'current_crop',
         'irrigation_type',
         'status',
+        'boundary_geojson',
     ];
 
     /**
@@ -70,6 +71,7 @@ class Farm extends Model
             'latitude' => 'float',
             'longitude' => 'float',
             'farm_size' => 'float',
+            'boundary_geojson' => 'array',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];

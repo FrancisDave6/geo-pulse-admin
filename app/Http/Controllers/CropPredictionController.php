@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\CropPredictionRequest;
+use App\Models\CropCycle;
 use App\Models\CropPrediction;
 use App\Models\Farm;
 use App\Models\SensorDevice;
@@ -23,7 +24,7 @@ class CropPredictionController extends Controller
     {
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
-            'status' => ['nullable', 'string', 'max:20'],
+            'status' => ['nullable', Rule::in(['growing', 'ready_for_harvest', 'harvested', 'failed'])],
             'farm_id' => ['nullable', 'integer', Rule::exists('farms', 'id')],
         ]);
 
@@ -48,7 +49,7 @@ class CropPredictionController extends Controller
                         });
                 });
             })
-            ->when($status !== '', fn (Builder $query): Builder => $query->where('prediction_status', $status))
+            ->when($status !== '', fn (Builder $query): Builder => $query->where('crop_status', $status))
             ->when(isset($filters['farm_id']), fn (Builder $query): Builder => $query->where('farm_id', $filters['farm_id']))
             ->orderByDesc('created_at')
             ->paginate(12)
@@ -64,6 +65,31 @@ class CropPredictionController extends Controller
             'farms' => Farm::query()
                 ->orderBy('farm_name')
                 ->get(['id', 'farm_name']),
+            'cropAnalytics' => CropCycle::query()
+                ->selectRaw('crop_name')
+                // SUM(CASE...) works with MySQL, SQLite, and PostgreSQL.
+                ->selectRaw("sum(case when status = 'harvested' then 1 else 0 end) as harvested")
+                ->selectRaw("sum(case when status = 'failed' then 1 else 0 end) as failed")
+                ->selectRaw("sum(case when status in ('harvested', 'failed') then 1 else 0 end) as completed")
+                ->selectRaw("sum(case when status in ('growing', 'ready_for_harvest') then 1 else 0 end) as in_progress")
+                ->groupBy('crop_name')
+                ->orderBy('crop_name')
+                ->get()
+                ->map(static function (CropCycle $prediction): array {
+                    $harvested = (int) $prediction->getAttribute('harvested');
+                    $failed = (int) $prediction->getAttribute('failed');
+                    $completed = $harvested + $failed;
+
+                    return [
+                        'crop' => (string) $prediction->getAttribute('crop_name'),
+                        'harvested' => $harvested,
+                        'failed' => $failed,
+                        'completed' => $completed,
+                        'in_progress' => (int) $prediction->getAttribute('in_progress'),
+                        'success_rate' => $completed === 0 ? null : round(($harvested / $completed) * 100, 1),
+                    ];
+                })
+                ->values(),
         ]);
     }
 

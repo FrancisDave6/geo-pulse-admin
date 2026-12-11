@@ -8,6 +8,7 @@ const legendItems: Array<{
     { status: 'Warning', className: 'bg-amber-500' },
     { status: 'Critical', className: 'bg-rose-500' },
     { status: 'Inactive', className: 'bg-slate-400' },
+    { status: 'Unavailable', className: 'bg-slate-400' },
 ];
 
 interface MapLegendProps {
@@ -24,6 +25,10 @@ export default function MapLegend({ counts }: MapLegendProps) {
                 Zone status
             </p>
             <div className="mt-2 flex flex-wrap gap-x-3 gap-y-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600">
+                    <span className="w-4 border-t-2 border-dashed border-blue-600" aria-hidden="true" />
+                    Farm boundary
+                </span>
                 {legendItems.map(({ status, className }) => (
                     <span
                         key={status}

@@ -1,6 +1,6 @@
-import { Head } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { AlertTriangle, Cpu, MapPinned, ShieldCheck } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import FarmMap from '@/components/map/FarmMap';
 import MapFilters from '@/components/map/MapFilters';
 import MapLegend from '@/components/map/MapLegend';
@@ -9,6 +9,7 @@ import AdminLayout from '@/layouts/AdminLayout';
 import type {
     InvalidMapZone,
     MapFarmOption,
+    MapFarmBoundary,
     MapSummary,
     MapZone,
     ZoneStatus,
@@ -16,7 +17,10 @@ import type {
 
 interface GisIndexPageProps {
     zones: MapZone[];
+    farms: MapFarmBoundary[];
+    initialZoneId?: number | null;
     farmOptions: MapFarmOption[];
+    cropOptions: string[];
     invalidZones: InvalidMapZone[];
     summary: MapSummary;
 }
@@ -54,23 +58,61 @@ function StatCard({
 
 export default function Index({
     zones,
+    farms,
+    initialZoneId = null,
     farmOptions,
+    cropOptions,
     invalidZones,
     summary,
 }: GisIndexPageProps) {
+    const displayZones = zones;
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedFarmId, setSelectedFarmId] = useState<number | null>(null);
+    const [selectedCrop, setSelectedCrop] = useState('');
     const [selectedStatuses, setSelectedStatuses] = useState<ZoneStatus[]>([]);
     const [showAllFields, setShowAllFields] = useState(true);
-    const [selectedZoneId, setSelectedZoneId] = useState<number | null>(null);
+    const [selectedZoneId, setSelectedZoneId] = useState<number | null>(
+        initialZoneId,
+    );
     const [resetVersion, setResetVersion] = useState(0);
+
+    useEffect(() => {
+        const refreshMapData = () => {
+            if (document.visibilityState !== 'visible') {
+                return;
+            }
+
+            router.reload({
+                only: [
+                    'zones',
+                    'farms',
+                    'farmOptions',
+                    'cropOptions',
+                    'invalidZones',
+                    'summary',
+                ],
+            });
+        };
+
+        const interval = window.setInterval(refreshMapData, 15_000);
+        document.addEventListener('visibilitychange', refreshMapData);
+
+        return () => {
+            window.clearInterval(interval);
+            document.removeEventListener('visibilitychange', refreshMapData);
+        };
+    }, []);
 
     const matchingZones = useMemo(() => {
         const normalizedSearch = searchTerm.trim().toLocaleLowerCase();
 
-        return zones.filter((zone) => {
+        return displayZones.filter((zone) => {
             const matchesFarm =
                 selectedFarmId === null || zone.farm?.id === selectedFarmId;
+            const matchesCrop =
+                selectedCrop === '' ||
+                zone.currentCrop?.toLocaleLowerCase() ===
+                    selectedCrop.toLocaleLowerCase();
             const matchesStatus =
                 selectedStatuses.length === 0 ||
                 selectedStatuses.includes(zone.status);
@@ -87,13 +129,19 @@ export default function Index({
                 normalizedSearch === '' ||
                 searchableText.includes(normalizedSearch);
 
-            return matchesFarm && matchesStatus && matchesSearch;
+            return matchesFarm && matchesCrop && matchesStatus && matchesSearch;
         });
-    }, [searchTerm, selectedFarmId, selectedStatuses, zones]);
+    }, [
+        displayZones,
+        searchTerm,
+        selectedFarmId,
+        selectedCrop,
+        selectedStatuses,
+    ]);
 
     const selectedZone = useMemo(
-        () => zones.find((zone) => zone.id === selectedZoneId) ?? null,
-        [selectedZoneId, zones],
+        () => displayZones.find((zone) => zone.id === selectedZoneId) ?? null,
+        [displayZones, selectedZoneId],
     );
 
     const statusCounts = useMemo(() => {
@@ -102,18 +150,19 @@ export default function Index({
             Warning: 0,
             Critical: 0,
             Inactive: 0,
+            Unavailable: 0,
         };
 
-        zones.forEach((zone) => {
+        displayZones.forEach((zone) => {
             counts[zone.status] += 1;
         });
 
         return counts;
-    }, [zones]);
+    }, [displayZones]);
 
     const sensorsAssigned = useMemo(
-        () => zones.reduce((count, zone) => count + zone.sensorCount, 0),
-        [zones],
+        () => displayZones.reduce((count, zone) => count + zone.sensorCount, 0),
+        [displayZones],
     );
 
     const attentionZones = statusCounts.Warning + statusCounts.Critical;
@@ -142,6 +191,7 @@ export default function Index({
     const resetView = () => {
         setSearchTerm('');
         setSelectedFarmId(null);
+        setSelectedCrop('');
         setSelectedStatuses([]);
         setShowAllFields(true);
         setSelectedZoneId(null);
@@ -167,9 +217,10 @@ export default function Index({
                             Field map and zone health
                         </h1>
                         <p className="mt-2.5 text-sm leading-6 text-slate-600">
-                            Review registered field boundaries first, then
-                            select a zone to inspect only the sensors assigned
-                            to it.
+                            Farm outlines are dashed blue; colored boundaries
+                            inside each farm show its zones. Select a farm to
+                            filter its zones, or select a zone to inspect its
+                            sensors.
                         </p>
                     </div>
                     <p className="rounded-xl border border-emerald-100 bg-white/85 px-3.5 py-2.5 text-sm text-slate-600 shadow-sm">
@@ -180,13 +231,20 @@ export default function Index({
                     </p>
                 </section>
 
+                {displayZones.length === 0 && (
+                    <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
+                        No mapped fields yet. Add a valid zone boundary to show
+                        it here.
+                    </p>
+                )}
+
                 <section
                     aria-label="Map summary"
                     className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
                 >
                     <StatCard
                         label="Mapped fields"
-                        value={summary.renderableZones}
+                        value={displayZones.length}
                         description={`${summary.totalZones} registered zone${summary.totalZones === 1 ? '' : 's'}`}
                         icon={MapPinned}
                         iconClassName="bg-emerald-50 text-emerald-700"
@@ -246,6 +304,12 @@ export default function Index({
                     selectedStatuses={selectedStatuses}
                     showAllFields={showAllFields}
                     farmOptions={farmOptions}
+                    cropOptions={cropOptions}
+                    selectedCrop={selectedCrop}
+                    onCropChange={(crop) => {
+                        setSelectedZoneId(null);
+                        setSelectedCrop(crop);
+                    }}
                     onSearchTermChange={changeSearchTerm}
                     onFarmChange={changeFarm}
                     onStatusToggle={toggleStatus}
@@ -270,15 +334,30 @@ export default function Index({
                         <MapLegend counts={statusCounts} />
                     </div>
 
-                    <div className="grid xl:grid-cols-[minmax(0,1fr)_22rem]">
+                    <div className="grid xl:h-[min(72vh,800px)] xl:min-h-[560px] xl:grid-cols-[minmax(0,1fr)_22rem] xl:grid-rows-[minmax(0,1fr)]">
                         <FarmMap
                             zones={matchingZones}
+                            farms={farms.filter((farm) => {
+                                if (selectedFarmId !== null)
+                                    return farm.id === selectedFarmId;
+                                if (selectedZone && !showAllFields)
+                                    return farm.id === selectedZone.farm?.id;
+                                return (
+                                    matchingZones.length ===
+                                        displayZones.length ||
+                                    matchingZones.some(
+                                        (zone) => zone.farm?.id === farm.id,
+                                    )
+                                );
+                            })}
+                            selectedFarmId={selectedFarmId}
                             selectedZone={selectedZone}
                             showAllFields={showAllFields}
                             resetVersion={resetVersion}
                             onZoneSelect={setSelectedZoneId}
+                            onFarmSelect={changeFarm}
                         />
-                        <div className="border-t border-slate-200 bg-slate-50 p-4 xl:border-t-0 xl:border-l xl:p-5">
+                        <div className="min-h-0 border-t border-slate-200 bg-slate-50 p-4 xl:overflow-y-auto xl:border-t-0 xl:border-l xl:p-5">
                             <ZoneDetailsPanel
                                 zone={selectedZone}
                                 onClose={() => setSelectedZoneId(null)}
@@ -292,8 +371,8 @@ export default function Index({
                         className="h-3.5 w-3.5 text-emerald-700"
                         aria-hidden="true"
                     />
-                    Zone health is calculated from the latest device readings
-                    and unresolved alerts.
+                    Zone colors reflect overall soil condition. Select a zone to
+                    view its summary.
                 </p>
             </div>
         </AdminLayout>

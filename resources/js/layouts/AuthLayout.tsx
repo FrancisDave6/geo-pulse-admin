@@ -1,4 +1,4 @@
-import { ShieldCheck, Sprout } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 interface AuthLayoutProps {
@@ -19,9 +19,11 @@ export default function AuthLayout({ children }: AuthLayoutProps) {
                 <div className="absolute -bottom-28 -left-20 h-80 w-80 rounded-full bg-lime-200/10 blur-3xl" />
 
                 <div className="relative flex items-center gap-3">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-300/15 text-emerald-100">
-                        <Sprout className="h-6 w-6" />
-                    </span>
+                    <img
+                        src="/geo-pulse.png"
+                        alt="Geo-Pulse logo"
+                        className="h-16 w-16 shrink-0 object-contain"
+                    />
                     <span>
                         <strong className="block text-lg tracking-tight">Geo-Pulse</strong>
                         <span className="mt-0.5 block text-xs text-emerald-100/70">

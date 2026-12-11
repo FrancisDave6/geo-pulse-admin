@@ -1,5 +1,9 @@
 import FarmForm from '@/components/forms/FarmForm';
 
-export default function FarmCreatePage() {
-    return <FarmForm />;
+interface FarmCreatePageProps {
+    farmers: { id: string; name: string }[];
+}
+
+export default function FarmCreatePage({ farmers }: FarmCreatePageProps) {
+    return <FarmForm farmers={farmers} />;
 }

@@ -6,6 +6,7 @@ use App\Models\Farm;
 use App\Models\SensorDevice;
 use App\Models\SensorReading;
 use App\Models\Zone;
+use App\Support\SoilConditionIndex;
 use DateTimeInterface;
 use Illuminate\Support\Collection;
 
@@ -21,14 +22,15 @@ final class ZoneMapTransformer
      */
     public static function transform(Zone $zone): ?array
     {
-        $geometry = GeoJsonBoundary::normalize($zone->boundary_geojson);
+        $farm = $zone->farm;
+        $geometry = GeoJsonBoundary::normalize($zone->boundary_geojson) ?? self::fallbackGeometry($farm);
 
         if ($geometry === null) {
             return null;
         }
 
-        $farm = $zone->farm;
-        $sensors = $zone->sensorDevices;
+        $sensors = self::sensorsForZone($zone);
+        $condition = self::conditionFor($sensors, $zone->id);
 
         return [
             'id' => $zone->id,
@@ -36,14 +38,23 @@ final class ZoneMapTransformer
             'description' => $zone->description,
             'soilType' => $zone->soil_type ?? $farm?->soil_type,
             'currentCrop' => $zone->current_crop ?? $farm?->current_crop,
+            'cropStatus' => $zone->crop_status,
             'area' => $zone->area,
             'areaUnit' => $zone->area_unit,
-            'status' => self::statusFor($sensors),
+            'status' => $condition['status'],
+            'condition' => $condition,
             'geometry' => $geometry,
-            'center' => self::centerFor($zone),
+            'center' => self::centerFor($zone, $farm),
             'sensorCount' => $sensors->count(),
             'deployedSensorCount' => $sensors
                 ->filter(static fn (SensorDevice $sensor): bool => $sensor->installation_status === 'deployed')
+                ->count(),
+            'onlineSensorCount' => $sensors
+                ->filter(static fn (SensorDevice $sensor): bool => $sensor->is_active
+                    && $sensor->installation_status === 'deployed'
+                    && $sensor->zone_id === $zone->id
+                    && $sensor->last_seen_at !== null
+                    && $sensor->last_seen_at->greaterThanOrEqualTo(now()->subMinutes(max(1, (int) config('services.geopulse.sensor_offline_minutes', 5)))))
                 ->count(),
             'lastUpdatedAt' => self::lastUpdatedAt($zone, $sensors),
             'farm' => self::farm($farm),
@@ -55,41 +66,110 @@ final class ZoneMapTransformer
     }
 
     /**
-     * Calculate zone health from deployed sensor state, current readings, and unresolved alerts.
+     * Legacy zones can have an empty FeatureCollection. Render a small,
+     * clearly approximate field around the farm location instead of hiding
+     * the zone from GIS entirely.
      *
-     * @param  Collection<int, SensorDevice>  $sensors
+     * @return array<string, mixed>|null
      */
-    private static function statusFor(Collection $sensors): string
+    private static function fallbackGeometry(?Farm $farm): ?array
     {
-        $unresolvedAlerts = $sensors->flatMap(
-            static fn (SensorDevice $sensor): Collection => $sensor->unresolvedAlerts,
+        if (! $farm instanceof Farm || $farm->latitude === null || $farm->longitude === null) {
+            return null;
+        }
+
+        // Make legacy records visibly selectable. New zones use their stored
+        // boundary rather than this approximate fallback.
+        $offset = 0.01;
+        $latitude = (float) $farm->latitude;
+        $longitude = (float) $farm->longitude;
+
+        return [
+            'type' => 'Polygon',
+            'coordinates' => [[
+                [$longitude - $offset, $latitude - $offset],
+                [$longitude + $offset, $latitude - $offset],
+                [$longitude + $offset, $latitude + $offset],
+                [$longitude - $offset, $latitude + $offset],
+                [$longitude - $offset, $latitude - $offset],
+            ]],
+        ];
+    }
+
+    /** Aggregate unrounded factor scores from each active deployed device's latest reading. */
+    private static function conditionFor(Collection $sensors, int $zoneId): array
+    {
+        $eligible = $sensors->filter(static fn (SensorDevice $sensor): bool =>
+            $sensor->is_active
+            && $sensor->installation_status === 'deployed'
+            && ($sensor->zoneReading ?? $sensor->latestReading)?->zone_id === $zoneId
         );
+        $totals = [];
+        $complete = $eligible->isNotEmpty();
+        foreach ($eligible as $sensor) {
+            $reading = $sensor->latestReading;
+            $scores = $reading?->zone_id === $zoneId ? SoilConditionIndex::scores($reading) : null;
+            if ($scores === null) {
+                $complete = false;
+                continue;
+            }
+            foreach ($scores as $factor => $score) {
+                $totals[$factor] = ($totals[$factor] ?? 0) + $score;
+            }
+        }
+        $factors = [];
+        foreach (config('soil_condition.factors') as $factor => $band) {
+            $factors[$factor] = $band + ['score' => $complete ? $totals[$factor] / $eligible->count() : null];
+        }
+        $index = $complete ? (int) round(array_sum($totals) / ($eligible->count() * 6)) : null;
 
-        if ($unresolvedAlerts->contains(
-            static fn ($alert): bool => strtolower((string) $alert->severity) === 'critical',
-        )) {
-            return 'Critical';
+        return [
+            'index' => $index,
+            'status' => $eligible->isEmpty() ? 'Inactive' : SoilConditionIndex::status($index),
+            'sensorCount' => $eligible->count(),
+            'factors' => $factors,
+            'healthyMin' => config('soil_condition.healthy_min'),
+            'warningMin' => config('soil_condition.warning_min'),
+        ];
+    }
+
+    /**
+     * The map shows current telemetry. Historical zone readings remain stored
+     * in sensor_readings, but move off the map when a device is reassigned.
+     *
+     * @return Collection<int, SensorDevice>
+     */
+    private static function sensorsForZone(Zone $zone): Collection
+    {
+        /** @var Collection<int, SensorDevice> $assignedSensors */
+        $assignedSensors = $zone->sensorDevices;
+
+        if (! $zone->relationLoaded('latestSensorReadings')) {
+            return $assignedSensors;
         }
 
-        if ($unresolvedAlerts->contains(static function ($alert): bool {
-            return in_array(strtolower((string) $alert->severity), ['warning', 'high'], true);
-        })) {
-            return 'Warning';
+        $zoneSensorIds = $zone->latestSensorReadings->pluck('sensor_id')->all();
+        $sensors = $assignedSensors
+            ->filter(static fn (SensorDevice $sensor): bool => ! in_array($sensor->id, $zoneSensorIds, true))
+            ->map(function (SensorDevice $sensor): SensorDevice {
+                $sensor->setRelation('latestReading', null);
+
+                return $sensor;
+            })
+            ->keyBy('id');
+
+        foreach ($zone->latestSensorReadings as $reading) {
+            $sensor = $reading->sensorDevice;
+
+            if (! $sensor instanceof SensorDevice) {
+                continue;
+            }
+
+            $sensor->setRelation('zoneReading', $reading);
+            $sensors->put($sensor->id, $sensor);
         }
 
-        $activeSensors = $sensors->filter(static function (SensorDevice $sensor): bool {
-            return $sensor->is_active && strtolower($sensor->status) !== 'offline';
-        });
-
-        if ($activeSensors->isEmpty()) {
-            return 'Inactive';
-        }
-
-        $allActiveSensorsHaveValidReadings = $activeSensors->every(
-            static fn (SensorDevice $sensor): bool => $sensor->latestReading?->is_valid === true,
-        );
-
-        return $allActiveSensorsHaveValidReadings ? 'Healthy' : 'Warning';
+        return $sensors->values();
     }
 
     /**
@@ -121,16 +201,20 @@ final class ZoneMapTransformer
     /**
      * @return array{latitude: float, longitude: float}|null
      */
-    private static function centerFor(Zone $zone): ?array
+    private static function centerFor(Zone $zone, ?Farm $farm): ?array
     {
-        if ($zone->center_latitude === null || $zone->center_longitude === null) {
-            return null;
+        if ($zone->center_latitude !== null && $zone->center_longitude !== null) {
+            return [
+                'latitude' => $zone->center_latitude,
+                'longitude' => $zone->center_longitude,
+            ];
         }
 
-        return [
-            'latitude' => $zone->center_latitude,
-            'longitude' => $zone->center_longitude,
-        ];
+        if ($farm instanceof Farm && $farm->latitude !== null && $farm->longitude !== null) {
+            return ['latitude' => $farm->latitude, 'longitude' => $farm->longitude];
+        }
+
+        return null;
     }
 
     /**
@@ -142,14 +226,19 @@ final class ZoneMapTransformer
             'id' => $sensor->id,
             'deviceName' => $sensor->device_name,
             'sensorCode' => $sensor->sensor_code,
-            'status' => $sensor->status,
+            'status' => $sensor->is_active
+                && $sensor->installation_status === 'deployed'
+                && $sensor->last_seen_at !== null
+                && $sensor->last_seen_at->greaterThanOrEqualTo(now()->subMinutes(max(1, (int) config('services.geopulse.sensor_offline_minutes', 5))))
+                    ? (in_array(strtolower((string) $sensor->status), ['offline', 'inactive'], true) ? 'healthy' : $sensor->status)
+                    : 'offline',
             'batteryLevel' => $sensor->battery_level,
             'signalStrength' => $sensor->signal_strength,
             'lastSeenAt' => $sensor->last_seen_at?->toIso8601String(),
             'latitude' => $sensor->latitude,
             'longitude' => $sensor->longitude,
             'unresolvedAlertCount' => $sensor->unresolvedAlerts->count(),
-            'latestReading' => self::reading($sensor->latestReading),
+            'latestReading' => self::reading($sensor->zoneReading ?? $sensor->latestReading),
         ];
     }
 

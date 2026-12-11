@@ -86,17 +86,8 @@ export default function SensorReadingForm({
     readOnly = false,
 }: SensorReadingFormProps) {
     const form = useForm<SensorReadingFormData>(valuesFor(sensorReading));
-    const isEditing = Boolean(sensorReading);
-
     const submit: FormEventHandler<HTMLFormElement> = (event) => {
         event.preventDefault();
-
-        if (sensorReading) {
-            form.put(sensorReadingRoutes.update.url(sensorReading));
-
-            return;
-        }
-
         form.post(sensorReadingRoutes.store.url());
     };
 
@@ -104,11 +95,7 @@ export default function SensorReadingForm({
         <ResourceFormShell
             eyebrow="Reading log"
             title={
-                readOnly
-                    ? 'Sensor reading'
-                    : isEditing
-                      ? 'Edit sensor reading'
-                      : 'Record sensor reading'
+                readOnly ? 'Sensor reading' : 'Record sensor reading'
             }
             description={
                 readOnly
@@ -116,15 +103,10 @@ export default function SensorReadingForm({
                     : 'Enter a complete field observation so downstream monitoring and recommendations have reliable inputs.'
             }
             backHref={sensorReadingRoutes.index.url()}
-            editHref={
-                sensorReading
-                    ? sensorReadingRoutes.edit.url(sensorReading)
-                    : undefined
-            }
             onSubmit={submit}
             isProcessing={form.processing}
             readOnly={readOnly}
-            submitLabel={isEditing ? 'Save reading changes' : 'Record reading'}
+            submitLabel="Record reading"
         >
             <div className="grid gap-x-6 gap-y-5 md:grid-cols-2">
                 <div className="md:col-span-2">

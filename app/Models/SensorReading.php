@@ -9,6 +9,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
+ * @property int|null $zone_id
  * @property int|null $sensor_id
  * @property float|null $soil_moisture
  * @property float|null $soil_temperature
@@ -46,6 +47,7 @@ class SensorReading extends Model
      */
     protected $fillable = [
         'sensor_id',
+        'zone_id',
         'soil_moisture',
         'soil_temperature',
         'air_temperature',
@@ -70,6 +72,7 @@ class SensorReading extends Model
     {
         return [
             'sensor_id' => 'integer',
+            'zone_id' => 'integer',
             'soil_moisture' => 'float',
             'soil_temperature' => 'float',
             'air_temperature' => 'float',
@@ -89,6 +92,20 @@ class SensorReading extends Model
      *
      * @return BelongsTo<SensorDevice, $this>
      */
+    public function zone(): BelongsTo
+    {
+        return $this->belongsTo(Zone::class);
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (self $reading): void {
+            if ($reading->zone_id === null && $reading->sensor_id !== null) {
+                $reading->zone_id = SensorDevice::query()->whereKey($reading->sensor_id)->value('zone_id');
+            }
+        });
+    }
+
     public function sensorDevice(): BelongsTo
     {
         return $this->belongsTo(SensorDevice::class, 'sensor_id');

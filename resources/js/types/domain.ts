@@ -15,6 +15,7 @@ export interface Farm {
     current_crop: string | null;
     irrigation_type: string | null;
     status: string | null;
+    boundary_geojson?: { type: 'Polygon'; coordinates: number[][][] } | null;
     created_at: string | null;
     updated_at: string | null;
     sensor_devices?: SensorDevice[];
@@ -33,7 +34,9 @@ export interface SensorDevice {
     farm_id: number;
     zone_id: number | null;
     sensor_code: string;
+    device_identifier: string | null;
     device_name: string | null;
+    manufacturer: string | null;
     device_model: string | null;
     serial_number: string | null;
     latitude: number | null;
@@ -42,7 +45,20 @@ export interface SensorDevice {
     signal_strength: number | null;
     firmware_version: string | null;
     connection_type: string | null;
+    hardware_version: string | null;
+    power_source: string | null;
+    device_description: string | null;
+    location_description: string | null;
+    installation_notes: string | null;
+    installer: string | null;
+    purchase_date: string | null;
+    warranty_expires_at: string | null;
     status: string;
+    monitoring_status?: string;
+    status_reason?: string;
+    calibration_status?: string;
+    lifecycle_status?: string;
+    hardware_condition?: string;
     installation_status: string;
     is_active: boolean;
     installed_at: string | null;
@@ -50,6 +66,9 @@ export interface SensorDevice {
     created_at: string;
     updated_at: string;
     farm?: Farm;
+    zone?: { id: number; farm_id: number; name: string } | null;
+    latest_reading?: SensorReading | null;
+    receiving_zone?: { id: number; name: string; farm: string | null } | null;
     sensor_readings?: SensorReading[];
     sensor_readings_count?: number;
     alerts_count?: number;
@@ -59,10 +78,36 @@ export interface SensorDevice {
     fertilizer_predictions?: FertilizerPrediction[];
     alerts?: Alert[];
     threshold_settings?: ThresholdSetting[];
+    deployment_history?: {
+        id: number;
+        farm_id: number;
+        zone_id: number | null;
+        latitude: number | null;
+        longitude: number | null;
+        location_description: string | null;
+        assigned_at: string;
+        released_at: string | null;
+        farm?: Farm;
+        zone?: { id: number; name: string } | null;
+    }[];
+    status_history?: {
+        id: number;
+        from_status: string | null;
+        to_status: string;
+        reason: string;
+        recorded_at: string;
+    }[];
 }
 
 export interface SensorReading {
     id: number;
+    zone_id: number | null;
+    zone?: {
+        id: number;
+        name: string;
+        farm_id: number;
+        farm?: Farm | null;
+    } | null;
     sensor_id: number | null;
     soil_moisture: number | null;
     soil_temperature: number | null;
@@ -107,6 +152,7 @@ export interface CropPrediction {
     model_name: string | null;
     model_version: string | null;
     prediction_status: string;
+    crop_status: 'growing' | 'ready_for_harvest' | 'harvested' | 'failed';
     reviewed_at: string | null;
     created_at: string | null;
     sensor_reading?: SensorReading | null;
