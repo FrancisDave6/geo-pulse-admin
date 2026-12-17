@@ -83,7 +83,7 @@ storeComponent.post = (args: { sensor: number | { id: number } } | [sensor: numb
  * @see app/Http/Controllers/SensorManagementController.php:56
  * @route '/sensors/{sensor}/components/{component}/replace'
  */
-export const replaceComponent = (args: { sensor: number | { id: number }, component: string | number | { id: string | number } } | [sensor: number | { id: number }, component: string | number | { id: string | number } ], options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+export const replaceComponent = (args: { sensor: number | { id: number }, component: number | { id: number } } | [sensor: number | { id: number }, component: number | { id: number } ], options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     url: replaceComponent.url(args, options),
     method: 'post',
 })
@@ -98,7 +98,7 @@ replaceComponent.definition = {
  * @see app/Http/Controllers/SensorManagementController.php:56
  * @route '/sensors/{sensor}/components/{component}/replace'
  */
-replaceComponent.url = (args: { sensor: number | { id: number }, component: string | number | { id: string | number } } | [sensor: number | { id: number }, component: string | number | { id: string | number } ], options?: RouteQueryOptions) => {
+replaceComponent.url = (args: { sensor: number | { id: number }, component: number | { id: number } } | [sensor: number | { id: number }, component: number | { id: number } ], options?: RouteQueryOptions) => {
     if (Array.isArray(args)) {
         args = {
                     sensor: args[0],
@@ -128,7 +128,7 @@ replaceComponent.url = (args: { sensor: number | { id: number }, component: stri
  * @see app/Http/Controllers/SensorManagementController.php:56
  * @route '/sensors/{sensor}/components/{component}/replace'
  */
-replaceComponent.post = (args: { sensor: number | { id: number }, component: string | number | { id: string | number } } | [sensor: number | { id: number }, component: string | number | { id: string | number } ], options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+replaceComponent.post = (args: { sensor: number | { id: number }, component: number | { id: number } } | [sensor: number | { id: number }, component: number | { id: number } ], options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     url: replaceComponent.url(args, options),
     method: 'post',
 })
@@ -138,7 +138,7 @@ replaceComponent.post = (args: { sensor: number | { id: number }, component: str
  * @see app/Http/Controllers/SensorManagementController.php:56
  * @route '/sensors/{sensor}/components/{component}/replace'
  */
-    const replaceComponentForm = (args: { sensor: number | { id: number }, component: string | number | { id: string | number } } | [sensor: number | { id: number }, component: string | number | { id: string | number } ], options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    const replaceComponentForm = (args: { sensor: number | { id: number }, component: number | { id: number } } | [sensor: number | { id: number }, component: number | { id: number } ], options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
         action: replaceComponent.url(args, options),
         method: 'post',
     })
@@ -148,7 +148,7 @@ replaceComponent.post = (args: { sensor: number | { id: number }, component: str
  * @see app/Http/Controllers/SensorManagementController.php:56
  * @route '/sensors/{sensor}/components/{component}/replace'
  */
-        replaceComponentForm.post = (args: { sensor: number | { id: number }, component: string | number | { id: string | number } } | [sensor: number | { id: number }, component: string | number | { id: string | number } ], options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        replaceComponentForm.post = (args: { sensor: number | { id: number }, component: number | { id: number } } | [sensor: number | { id: number }, component: number | { id: number } ], options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
             action: replaceComponent.url(args, options),
             method: 'post',
         })

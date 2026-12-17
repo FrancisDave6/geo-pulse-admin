@@ -137,7 +137,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
  * @see app/Http/Controllers/FarmerProfileController.php:38
  * @route '/farmers/{farmer}'
  */
-export const update = (args: { farmer: string | number | { id: string | number } } | [farmer: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
+export const update = (args: { farmer: string | { id: string } } | [farmer: string | { id: string } ] | string | { id: string }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
     url: update.url(args, options),
     method: 'put',
 })
@@ -152,7 +152,7 @@ update.definition = {
  * @see app/Http/Controllers/FarmerProfileController.php:38
  * @route '/farmers/{farmer}'
  */
-update.url = (args: { farmer: string | number | { id: string | number } } | [farmer: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions) => {
+update.url = (args: { farmer: string | { id: string } } | [farmer: string | { id: string } ] | string | { id: string }, options?: RouteQueryOptions) => {
     if (typeof args === 'string' || typeof args === 'number') {
         args = { farmer: args }
     }
@@ -185,7 +185,7 @@ update.url = (args: { farmer: string | number | { id: string | number } } | [far
  * @see app/Http/Controllers/FarmerProfileController.php:38
  * @route '/farmers/{farmer}'
  */
-update.put = (args: { farmer: string | number | { id: string | number } } | [farmer: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
+update.put = (args: { farmer: string | { id: string } } | [farmer: string | { id: string } ] | string | { id: string }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
     url: update.url(args, options),
     method: 'put',
 })
@@ -194,7 +194,7 @@ update.put = (args: { farmer: string | number | { id: string | number } } | [far
  * @see app/Http/Controllers/FarmerProfileController.php:38
  * @route '/farmers/{farmer}'
  */
-update.patch = (args: { farmer: string | number | { id: string | number } } | [farmer: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
+update.patch = (args: { farmer: string | { id: string } } | [farmer: string | { id: string } ] | string | { id: string }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
     url: update.url(args, options),
     method: 'patch',
 })
@@ -204,7 +204,7 @@ update.patch = (args: { farmer: string | number | { id: string | number } } | [f
  * @see app/Http/Controllers/FarmerProfileController.php:38
  * @route '/farmers/{farmer}'
  */
-    const updateForm = (args: { farmer: string | number | { id: string | number } } | [farmer: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    const updateForm = (args: { farmer: string | { id: string } } | [farmer: string | { id: string } ] | string | { id: string }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
         action: update.url(args, {
                     [options?.mergeQuery ? 'mergeQuery' : 'query']: {
                         _method: 'PUT',
@@ -219,7 +219,7 @@ update.patch = (args: { farmer: string | number | { id: string | number } } | [f
  * @see app/Http/Controllers/FarmerProfileController.php:38
  * @route '/farmers/{farmer}'
  */
-        updateForm.put = (args: { farmer: string | number | { id: string | number } } | [farmer: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        updateForm.put = (args: { farmer: string | { id: string } } | [farmer: string | { id: string } ] | string | { id: string }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
             action: update.url(args, {
                         [options?.mergeQuery ? 'mergeQuery' : 'query']: {
                             _method: 'PUT',
@@ -233,7 +233,7 @@ update.patch = (args: { farmer: string | number | { id: string | number } } | [f
  * @see app/Http/Controllers/FarmerProfileController.php:38
  * @route '/farmers/{farmer}'
  */
-        updateForm.patch = (args: { farmer: string | number | { id: string | number } } | [farmer: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        updateForm.patch = (args: { farmer: string | { id: string } } | [farmer: string | { id: string } ] | string | { id: string }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
             action: update.url(args, {
                         [options?.mergeQuery ? 'mergeQuery' : 'query']: {
                             _method: 'PATCH',
@@ -249,7 +249,7 @@ update.patch = (args: { farmer: string | number | { id: string | number } } | [f
  * @see app/Http/Controllers/FarmerProfileController.php:45
  * @route '/farmers/{farmer}'
  */
-export const destroy = (args: { farmer: string | number | { id: string | number } } | [farmer: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
+export const destroy = (args: { farmer: string | { id: string } } | [farmer: string | { id: string } ] | string | { id: string }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
     url: destroy.url(args, options),
     method: 'delete',
 })
@@ -264,7 +264,7 @@ destroy.definition = {
  * @see app/Http/Controllers/FarmerProfileController.php:45
  * @route '/farmers/{farmer}'
  */
-destroy.url = (args: { farmer: string | number | { id: string | number } } | [farmer: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions) => {
+destroy.url = (args: { farmer: string | { id: string } } | [farmer: string | { id: string } ] | string | { id: string }, options?: RouteQueryOptions) => {
     if (typeof args === 'string' || typeof args === 'number') {
         args = { farmer: args }
     }
@@ -297,7 +297,7 @@ destroy.url = (args: { farmer: string | number | { id: string | number } } | [fa
  * @see app/Http/Controllers/FarmerProfileController.php:45
  * @route '/farmers/{farmer}'
  */
-destroy.delete = (args: { farmer: string | number | { id: string | number } } | [farmer: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
+destroy.delete = (args: { farmer: string | { id: string } } | [farmer: string | { id: string } ] | string | { id: string }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
     url: destroy.url(args, options),
     method: 'delete',
 })
@@ -307,7 +307,7 @@ destroy.delete = (args: { farmer: string | number | { id: string | number } } | 
  * @see app/Http/Controllers/FarmerProfileController.php:45
  * @route '/farmers/{farmer}'
  */
-    const destroyForm = (args: { farmer: string | number | { id: string | number } } | [farmer: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    const destroyForm = (args: { farmer: string | { id: string } } | [farmer: string | { id: string } ] | string | { id: string }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
         action: destroy.url(args, {
                     [options?.mergeQuery ? 'mergeQuery' : 'query']: {
                         _method: 'DELETE',
@@ -322,7 +322,7 @@ destroy.delete = (args: { farmer: string | number | { id: string | number } } | 
  * @see app/Http/Controllers/FarmerProfileController.php:45
  * @route '/farmers/{farmer}'
  */
-        destroyForm.delete = (args: { farmer: string | number | { id: string | number } } | [farmer: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        destroyForm.delete = (args: { farmer: string | { id: string } } | [farmer: string | { id: string } ] | string | { id: string }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
             action: destroy.url(args, {
                         [options?.mergeQuery ? 'mergeQuery' : 'query']: {
                             _method: 'DELETE',

@@ -83,7 +83,7 @@ store.post = (args: { sensor: number | { id: number } } | [sensor: number | { id
  * @see app/Http/Controllers/SensorManagementController.php:56
  * @route '/sensors/{sensor}/components/{component}/replace'
  */
-export const replace = (args: { sensor: number | { id: number }, component: string | number | { id: string | number } } | [sensor: number | { id: number }, component: string | number | { id: string | number } ], options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+export const replace = (args: { sensor: number | { id: number }, component: number | { id: number } } | [sensor: number | { id: number }, component: number | { id: number } ], options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     url: replace.url(args, options),
     method: 'post',
 })
@@ -98,7 +98,7 @@ replace.definition = {
  * @see app/Http/Controllers/SensorManagementController.php:56
  * @route '/sensors/{sensor}/components/{component}/replace'
  */
-replace.url = (args: { sensor: number | { id: number }, component: string | number | { id: string | number } } | [sensor: number | { id: number }, component: string | number | { id: string | number } ], options?: RouteQueryOptions) => {
+replace.url = (args: { sensor: number | { id: number }, component: number | { id: number } } | [sensor: number | { id: number }, component: number | { id: number } ], options?: RouteQueryOptions) => {
     if (Array.isArray(args)) {
         args = {
                     sensor: args[0],
@@ -128,7 +128,7 @@ replace.url = (args: { sensor: number | { id: number }, component: string | numb
  * @see app/Http/Controllers/SensorManagementController.php:56
  * @route '/sensors/{sensor}/components/{component}/replace'
  */
-replace.post = (args: { sensor: number | { id: number }, component: string | number | { id: string | number } } | [sensor: number | { id: number }, component: string | number | { id: string | number } ], options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+replace.post = (args: { sensor: number | { id: number }, component: number | { id: number } } | [sensor: number | { id: number }, component: number | { id: number } ], options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     url: replace.url(args, options),
     method: 'post',
 })
@@ -138,7 +138,7 @@ replace.post = (args: { sensor: number | { id: number }, component: string | num
  * @see app/Http/Controllers/SensorManagementController.php:56
  * @route '/sensors/{sensor}/components/{component}/replace'
  */
-    const replaceForm = (args: { sensor: number | { id: number }, component: string | number | { id: string | number } } | [sensor: number | { id: number }, component: string | number | { id: string | number } ], options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    const replaceForm = (args: { sensor: number | { id: number }, component: number | { id: number } } | [sensor: number | { id: number }, component: number | { id: number } ], options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
         action: replace.url(args, options),
         method: 'post',
     })
@@ -148,7 +148,7 @@ replace.post = (args: { sensor: number | { id: number }, component: string | num
  * @see app/Http/Controllers/SensorManagementController.php:56
  * @route '/sensors/{sensor}/components/{component}/replace'
  */
-        replaceForm.post = (args: { sensor: number | { id: number }, component: string | number | { id: string | number } } | [sensor: number | { id: number }, component: string | number | { id: string | number } ], options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        replaceForm.post = (args: { sensor: number | { id: number }, component: number | { id: number } } | [sensor: number | { id: number }, component: number | { id: number } ], options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
             action: replace.url(args, options),
             method: 'post',
         })

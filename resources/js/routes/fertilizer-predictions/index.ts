@@ -82,7 +82,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
  * @see app/Http/Controllers/FertilizerPredictionController.php:98
  * @route '/fertilizer-predictions/{fertilizerPrediction}'
  */
-export const show = (args: { fertilizerPrediction: string | number | { id: string | number } } | [fertilizerPrediction: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+export const show = (args: { fertilizerPrediction: number | { id: number } } | [fertilizerPrediction: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
     url: show.url(args, options),
     method: 'get',
 })
@@ -97,7 +97,7 @@ show.definition = {
  * @see app/Http/Controllers/FertilizerPredictionController.php:98
  * @route '/fertilizer-predictions/{fertilizerPrediction}'
  */
-show.url = (args: { fertilizerPrediction: string | number | { id: string | number } } | [fertilizerPrediction: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions) => {
+show.url = (args: { fertilizerPrediction: number | { id: number } } | [fertilizerPrediction: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
     if (typeof args === 'string' || typeof args === 'number') {
         args = { fertilizerPrediction: args }
     }
@@ -130,7 +130,7 @@ show.url = (args: { fertilizerPrediction: string | number | { id: string | numbe
  * @see app/Http/Controllers/FertilizerPredictionController.php:98
  * @route '/fertilizer-predictions/{fertilizerPrediction}'
  */
-show.get = (args: { fertilizerPrediction: string | number | { id: string | number } } | [fertilizerPrediction: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+show.get = (args: { fertilizerPrediction: number | { id: number } } | [fertilizerPrediction: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
     url: show.url(args, options),
     method: 'get',
 })
@@ -139,7 +139,7 @@ show.get = (args: { fertilizerPrediction: string | number | { id: string | numbe
  * @see app/Http/Controllers/FertilizerPredictionController.php:98
  * @route '/fertilizer-predictions/{fertilizerPrediction}'
  */
-show.head = (args: { fertilizerPrediction: string | number | { id: string | number } } | [fertilizerPrediction: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
+show.head = (args: { fertilizerPrediction: number | { id: number } } | [fertilizerPrediction: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     url: show.url(args, options),
     method: 'head',
 })
@@ -149,7 +149,7 @@ show.head = (args: { fertilizerPrediction: string | number | { id: string | numb
  * @see app/Http/Controllers/FertilizerPredictionController.php:98
  * @route '/fertilizer-predictions/{fertilizerPrediction}'
  */
-    const showForm = (args: { fertilizerPrediction: string | number | { id: string | number } } | [fertilizerPrediction: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    const showForm = (args: { fertilizerPrediction: number | { id: number } } | [fertilizerPrediction: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
         action: show.url(args, options),
         method: 'get',
     })
@@ -159,7 +159,7 @@ show.head = (args: { fertilizerPrediction: string | number | { id: string | numb
  * @see app/Http/Controllers/FertilizerPredictionController.php:98
  * @route '/fertilizer-predictions/{fertilizerPrediction}'
  */
-        showForm.get = (args: { fertilizerPrediction: string | number | { id: string | number } } | [fertilizerPrediction: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+        showForm.get = (args: { fertilizerPrediction: number | { id: number } } | [fertilizerPrediction: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
             action: show.url(args, options),
             method: 'get',
         })
@@ -168,7 +168,7 @@ show.head = (args: { fertilizerPrediction: string | number | { id: string | numb
  * @see app/Http/Controllers/FertilizerPredictionController.php:98
  * @route '/fertilizer-predictions/{fertilizerPrediction}'
  */
-        showForm.head = (args: { fertilizerPrediction: string | number | { id: string | number } } | [fertilizerPrediction: string | number | { id: string | number } ] | string | number | { id: string | number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+        showForm.head = (args: { fertilizerPrediction: number | { id: number } } | [fertilizerPrediction: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
             action: show.url(args, {
                         [options?.mergeQuery ? 'mergeQuery' : 'query']: {
                             _method: 'HEAD',
