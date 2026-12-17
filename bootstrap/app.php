@@ -52,6 +52,14 @@ return Application::configure(basePath: dirname(__DIR__))
         );
 
         $exceptions->render(function (\Throwable $exception, Request $request) {
+            error_log(sprintf(
+                '[Laravel] %s: %s at %s:%d',
+                $exception::class,
+                $exception->getMessage(),
+                $exception->getFile(),
+                $exception->getLine(),
+            ));
+
             return new JsonResponse(['error' => 'Internal server error'], 500);
         });
     })->create();
