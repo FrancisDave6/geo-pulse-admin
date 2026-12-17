@@ -10,6 +10,23 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 
+if (($_ENV['VERCEL'] ?? $_SERVER['VERCEL'] ?? getenv('VERCEL')) === '1') {
+    foreach ([
+        'APP_PACKAGES_CACHE' => 'packages.php',
+        'APP_SERVICES_CACHE' => 'services.php',
+    ] as $key => $filename) {
+        $cachePath = $_ENV[$key] ?? $_SERVER[$key] ?? getenv($key);
+
+        if ($cachePath === false || $cachePath === null || $cachePath === '') {
+            $cachePath = sys_get_temp_dir().DIRECTORY_SEPARATOR.'geo-pulse-'.$filename;
+        }
+
+        $_ENV[$key] = $cachePath;
+        $_SERVER[$key] = $cachePath;
+        putenv($key.'='.$cachePath);
+    }
+}
+
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
